@@ -1,0 +1,36 @@
+<div id="sidebar" class="sidebar d-flex flex-column bg-white shadow">
+    <div class="d-flex justify-content-center">
+        <img src="{{ url_for('static', filename='images/logo.png') }}" alt="logo" class="rounded" height="100"
+            width="100">
+    </div>
+    <nav class="nav flex-column">
+        <a class="nav-link {% if active_page == 'dashboard' or active_page == 'update_location' %}active bg-light{% else %}text-black{% endif %} rounded m-1"
+            href="{{ url_for('admin.dashboard') }}">
+            <i class="fa-solid fa-house-flag"></i> Dashboard
+        </a>
+
+        <a class="nav-link {% if active_page == 'profile' %}active bg-light{% else %}text-black{% endif %} rounded m-1"
+            href="{{ url_for('profile.profile') }}">
+            <i class="fa-solid fa-user"></i> Profile
+        </a>
+
+        <a class="nav-link {% if active_page == 'dispatchers' %}active bg-light{% else %}text-black{% endif %} rounded m-1"
+            href="{{ url_for('admin.dispatchers') }}">
+            <i class="fa-solid fa-handshake"></i> Add Dispatcher
+        </a>
+
+        <a class="nav-link {% if active_page == 'order_tracking' %}active bg-light{% else %}text-black{% endif %} rounded m-1"
+            href="{{ url_for('admin.order_tracking') }}">
+            <i class="fa-solid fa-map-location-dot"></i> Tracking
+        </a>
+
+        <a class="nav-link {% if active_page == 'analytics' %}active bg-light{% else %}text-black{% endif %} rounded m-1"
+            href="#" onclick="alert('Work in progress!'); return false;">
+            <i class="fa-solid fa-bar-chart"></i> Analytics
+        </a>
+        <a class="nav-link {% if active_page == 'setting' %}active bg-light{% else %}text-black{% endif %} rounded m-1"
+            href="{{ url_for('admin.admin_settings') }}">
+            <i class="fa-solid fa-gear"></i> Settings
+        </a>
+    </nav>
+</div>

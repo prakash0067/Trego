@@ -1,0 +1,412 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Track</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css" rel="stylesheet">
+
+    <!-- Font Awesome 6 Free CDN -->
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.6.0/css/all.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="../../static/css/styles.css">
+
+    <!-- Leaflet -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <link rel="stylesheet" href="https://unpkg.com/leaflet-routing-machine@3.2.12/dist/leaflet-routing-machine.css" />
+
+    <style>
+        .card {
+            border-radius: 1.5rem !important;
+        }
+
+        /* Custom styles for the tracking progress timeline */
+        .tracking-list {
+            position: relative;
+            padding-left: 20px;
+        }
+
+        .tracking-item {
+            position: relative;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 25px;
+        }
+
+        .tracking-item:last-child {
+            margin-bottom: 0;
+        }
+
+        .tracking-dot {
+            width: 10px;
+            height: 10px;
+            background-color: #ccc;
+            border-radius: 50%;
+            z-index: 1;
+        }
+
+        .tracking-item.active .tracking-dot {
+            background-color: #2D65F3;
+        }
+
+        .tracking-item.completed .tracking-dot {
+            background-color: #2D65F3;
+            border: 3px solid rgba(45, 101, 243, 0.2);
+        }
+
+        .tracking-line {
+            position: absolute;
+            top: 8px;
+            left: 4.5px;
+            width: 2px;
+            height: 100%;
+            background-color: #e0e0e0;
+        }
+
+        .tracking-item:not(:last-child) .tracking-line {
+            height: calc(100% + 25px);
+        }
+
+        /* Map specific styles */
+        .map-container {
+            min-height: 350px;
+            border-radius: 1rem;
+            overflow: hidden;
+        }
+
+        #map {
+            height: 100%;
+        }
+
+        /* Vehicle details progress bar */
+        .progress-bar-container {
+            position: relative;
+            display: flex;
+            align-items: center;
+        }
+
+        .progress-bar-container .progress {
+            height: 20px;
+            border-radius: 50px;
+            background-color: #e9ecef;
+        }
+
+        .progress-bar-container .progress-bar {
+            border-radius: 50px;
+        }
+
+        .progress-bar-container .progress-text {
+            position: absolute;
+            left: 10px;
+            font-weight: bold;
+            color: white;
+            font-size: 0.8rem;
+        }
+
+        .vehicle-details-list {
+            font-size: 0.9rem;
+        }
+
+        @media (max-width: 768px) {
+            .right-side-card {
+                margin-top: 20px;
+            }
+
+            .tab-link {
+                font-size: 12px;
+                margin-right: 5px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <!-- Sidebar -->
+    {% include 'customer/sidebar.html' %}
+
+    <!-- Main Content -->
+    <div class="content">
+        <!-- navbar  -->
+        {% include 'customer/navbar.html' %}
+        <div id="sidebarOverlay" class="overlay"></div>
+        <div class="container p-4">
+            <div class="row">
+                <div class="col-12 col-md-5">
+                    <div class="card p-3 shadow-sm rounded-4 border-0 h-100">
+                        <h5 class="fw-bold mb-3">Tracking Delivery</h5>
+                        <div class="d-flex mb-3 gap-2 flex-wrap">
+                            <span
+                                class="badge rounded-pill bg-primary-subtle text-primary border border-primary px-3 py-2">
+                                <i class="fas fa-location ms-2"></i> {{ order.status }}
+                            </span>
+                            <span class="badge rounded-pill bg-light text-secondary border px-3 py-2">
+                                <i class="fas fa-route ms-2"></i> Distance: {{ pricing.distance_km }} km
+                            </span>
+                        </div>
+
+                        <div class="list-group list-group-flush border-0">
+                            <div class="card bg-light border-0 rounded-4 mb-3">
+                                <div class="card-body">
+                                    <div class="d-flex justify-content-between align-items-center mb-2">
+                                        <span class="text-secondary fw-semibold">Order ID: {{ order.tracking_id or "--"
+                                            }}</span>
+                                        <span class="badge bg-primary text-white fw-bold">In Transit</span>
+                                    </div>
+                                    <div class="tracking-list">
+                                        {% for event in tracking_history %}
+                                        <div
+                                            class="tracking-item {% if loop.last %}active{% else %}completed{% endif %}">
+                                            <div class="tracking-dot"></div>
+                                            <div class="tracking-line"></div>
+                                            <div class="tracking-details">
+                                                <small class="text-secondary">{{ event.updated_at.strftime('%d %b')
+                                                    }}</small>
+                                                <span class="fw-semibold">{{ event.status }}</span>
+                                            </div>
+                                            <small class="text-secondary ms-auto">{{ event.updated_at.strftime('%I:%M
+                                                %p') }}</small>
+                                        </div>
+                                        {% else %}
+                                        <p class="text-muted">Tracking information will be available soon.</p>
+                                        {% endfor %}
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-md-7 right-side-card">
+                    <div class="card p-3 shadow-sm rounded-4 border-0 h-100">
+                        <div class="d-flex justify-content-between align-items-center mb-3">
+                            <h5 class="fw-bold mb-0">Order ID: {{ order.tracking_id or "--" }}</h5>
+                        </div>
+
+                        <div id="map" class="map-container mb-3"></div>
+
+                        <div class="d-flex justify-content-start gap-3 border-bottom mb-3 pb-2">
+                            <a href="#" class="tab-link text-decoration-none text-secondary pb-2 fw-semibold"
+                                data-target="#orderDetailsCard">Order
+                                details</a>
+                            <a href="#"
+                                class="tab-link text-decoration-none text-primary border-bottom border-primary border-2 pb-2 fw-semibold"
+                                data-target="#orderVehicleDetails">Vehicle
+                                & Driver</a>
+                            <a href="#" class="tab-link text-decoration-none text-secondary pb-2 fw-semibold"
+                                data-target="#dropDetailsCard">Drop Details</a>
+                        </div>
+
+                        <div class="row align-items-center mb-3 d-none" id="orderDetailsCard">
+                            <div class="col-12">
+                                <div class="d-flex justify-content-between align-items-center mb-2">
+                                    <h6 class="fw-bold mb-0">Order details</h6>
+                                    <i class="fas fa-ellipsis-h text-secondary"></i>
+                                </div>
+                                <ul class="list-unstyled vehicle-details-list">
+                                    <li class="d-flex justify-content-between mb-2">
+                                        <span class="text-secondary">Order Id: </span>
+                                        <span class="fw-bold text-end">{{ order.tracking_id or "--" }}</span>
+                                    </li>
+                                    <li class="d-flex justify-content-between mb-2">
+                                        <span class="text-secondary">Distance: </span>
+                                        <span class="fw-bold text-end">{{ pricing.distance_km }}km</span>
+                                    </li>
+                                    <li class="d-flex justify-content-between mb-2">
+                                        <span class="text-secondary">Location: </span>
+                                        <span class="fw-bold text-end">{{ order.sender_city or "--" }} ➡ {{
+                                            order.receiver_city or "--" }}</span>
+                                    </li>
+                                    <li class="d-flex justify-content-between mb-2">
+                                        <span class="text-secondary">Package Type: </span>
+                                        <span class="fw-bold text-end">{{ order.package_type or "--" }}</span>
+                                    </li>
+                                    <li class="d-flex justify-content-between mb-2">
+                                        <span class="text-secondary">Total Amount: </span>
+                                        <span class="fw-bold text-end">₹ {{ pricing.total_price or "--" }}</span>
+                                    </li>
+                                </ul>
+                            </div>
+                        </div>
+
+                        <div class="row align-items-center mb-3" id="orderVehicleDetails">
+                            <div class="col-md-5">
+                                <div class="card border-0 rounded-4">
+                                    <div class="card-body d-flex flex-column align-items-center">
+                                        <span class="fw-bold fs-5 mb-2">{{ assigned_agent.name or "--" }}</span>
+                                        <img src="../../static/images/delivery.gif" alt="Peterbilt Truck"
+                                            class="img-fluid rounded-4 mb-2">
+                                        <div class="progress-bar-container w-100">
+                                            <div class="progress" role="progressbar" aria-valuenow="65"
+                                                aria-valuemin="0" aria-valuemax="100">
+                                                <div class="progress-bar"
+                                                    style="width: 65%; background-color: #2D65F3;"></div>
+                                            </div>
+                                            <span class="progress-text">65%</span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-md-7">
+                                <div class="d-flex justify-content-between align-items-center mb-2">
+                                    <h6 class="fw-bold mb-0">Vehicle details</h6>
+                                    <i class="fas fa-ellipsis-h text-secondary"></i>
+                                </div>
+                                <ul class="list-unstyled vehicle-details-list">
+                                    <li class="d-flex justify-content-between mb-2">
+                                        <span class="text-secondary">Driver Name</span>
+                                        <span class="fw-bold text-end">{{ assigned_agent.name or "--" }}</span>
+                                    </li>
+                                    <li class="d-flex justify-content-between mb-2">
+                                        <span class="text-secondary">Driver Contact</span>
+                                        <span class="fw-bold text-end">+91 {{ assigned_agent.phone_number or "--"
+                                            }}</span>
+                                    </li>
+                                    <li class="d-flex justify-content-between mb-2">
+                                        <span class="text-secondary">Vehicle Number: </span>
+                                        <span class="fw-bold text-end">{{ assigned_agent.vehicle_number or "--"
+                                            }}</span>
+                                    </li>
+                                    <li class="d-flex justify-content-between mb-2">
+                                        <span class="text-secondary">Vehicle Type: </span>
+                                        <span class="fw-bold text-end">{{ assigned_agent.vehicle_type or "--" }}</span>
+                                    </li>
+                                </ul>
+                            </div>
+                        </div>
+
+                        <div class="row align-items-center mb-3 d-none" id="dropDetailsCard">
+                            <div class="col-12">
+                                <div class="d-flex justify-content-between align-items-center mb-2">
+                                    <h6 class="fw-bold mb-0">Drop Location details</h6>
+                                    <i class="fas fa-ellipsis-h text-secondary"></i>
+                                </div>
+                                <ul class="list-unstyled vehicle-details-list">
+                                    <li class="d-flex justify-content-between mb-2">
+                                        <span class="text-secondary">Receiver Name: </span>
+                                        <span class="fw-bold text-end">{{ order.receiver_name or "--" }}</span>
+                                    </li>
+                                    <li class="d-flex justify-content-between mb-2">
+                                        <span class="text-secondary">Sender Name: </span>
+                                        <span class="fw-bold text-end">{{ order.customer_name or "--" }}</span>
+                                    </li>
+                                    <li class="d-flex justify-content-between mb-2">
+                                        <span class="text-secondary">City/State: </span>
+                                        <span class="fw-bold text-end">{{ order.receiver_city or "--" }} / {{
+                                            order.receiver_state or "--" }}</span>
+                                    </li>
+                                    <li class="d-flex justify-content-between mb-2">
+                                        <span class="text-secondary">Contact: </span>
+                                        <span class="fw-bold text-end">+91 {{ order.receiver_phone or "--" }}</span>
+                                    </li>
+                                    <li class="d-flex justify-content-between mb-2">
+                                        <span class="text-secondary">Payment Mode: </span>
+                                        <span class="fw-bold text-end">{{ order.payment_mode or "--" }}</span>
+                                    </li>
+                                </ul>
+                            </div>
+                        </div>
+
+                        <div class="d-flex justify-content-end gap-3 mt-auto">
+                            <button class="btn btn-outline-primary px-4">Cancel shipment</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <script src="{{ url_for('static', filename='js/sidebar.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/customer_notification.js') }}"></script>
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="https://unpkg.com/leaflet-routing-machine@3.2.12/dist/leaflet-routing-machine.min.js"></script>
+
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            // --- 1. Get Initial Data from Flask ---
+            const pickupLat = parseFloat("{{ order.pickup_lat }}");
+            const pickupLng = parseFloat("{{ order.pickup_long }}");
+            const dropLat = parseFloat("{{ order.drop_lat }}");
+            const dropLng = parseFloat("{{ order.drop_long }}");
+
+            const agentLat = "{{ assigned_agent.agent_lat }}";
+            const agentLng = "{{ assigned_agent.agent_lng }}";
+            const agentId = "{{ assigned_agent.agent_id }}";
+
+            // --- 2. Initialize Map ---
+            const map = L.map('map').setView([pickupLat, pickupLng], 11);
+            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png').addTo(map);
+
+            // --- 3. Add Markers (Using Defaults) ---
+            // The custom icon definitions have been removed.
+
+            L.marker([pickupLat, pickupLng]).addTo(map).bindPopup("<b>Pickup Location</b>");
+            L.marker([dropLat, dropLng]).addTo(map).bindPopup("<b>Drop-off Location</b>");
+
+            let agentMarker;
+            if (agentLat && agentLng) {
+                // The { icon: ... } option has been removed to use the default marker.
+                agentMarker = L.marker([agentLat, agentLng]).addTo(map).bindPopup("<b>Delivery Agent</b>");
+            }
+
+            // --- 4. Draw the Route ---
+            L.Routing.control({
+                waypoints: [L.latLng(pickupLat, pickupLng), L.latLng(dropLat, dropLng)],
+                routeWhileDragging: false,
+                createMarker: () => null,
+                show: false
+            }).addTo(map);
+
+            // --- 5. Set up Live Polling for Agent's Location ---
+            function updateAgentLocation() {
+                if (!agentMarker || !agentId) return;
+
+                $.ajax({
+                    url: `/api/agent_location/${agentId}`,
+                    type: 'GET',
+                    success: function (response) {
+                        if (response.lat && response.lng) {
+                            const newLatLng = L.latLng(response.lat, response.lng);
+                            agentMarker.setLatLng(newLatLng);
+                        }
+                    },
+                    error: function () { console.error("Could not fetch agent location."); }
+                });
+            }
+
+            setInterval(updateAgentLocation, 20000);
+        });
+
+    </script>
+    <script>
+
+        $(document).ready(function () {
+            // Handle tab switching
+            $(".tab-link").on("click", function (e) {
+                e.preventDefault();
+
+                // Remove active class from all tabs
+                $(".tab-link").removeClass("text-primary border-bottom border-primary border-2")
+                    .addClass("text-secondary");
+
+                // Add active class to the clicked tab
+                $(this).removeClass("text-secondary")
+                    .addClass("text-primary border-bottom border-primary border-2");
+
+                // Hide all detail cards
+                $("#orderDetailsCard, #orderVehicleDetails, #dropDetailsCard").addClass("d-none");
+
+                // Show the selected card
+                var target = $(this).data("target");
+                $(target).removeClass("d-none");
+            });
+        });
+    </script>
+
+</body>
+
+</html>

@@ -1,0 +1,1100 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Add New Courier</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css" rel="stylesheet">
+    <!-- Leaflet -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+    <!-- Font Awesome 6 Free CDN -->
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.6.0/css/all.min.css" rel="stylesheet">
+
+    <link rel="stylesheet" href="../../static/css/styles.css">
+    <style>
+        .step-tabs {
+            margin-bottom: 1.5rem;
+        }
+
+        .step-tabs .nav-link {
+            border-radius: 0;
+            padding: 10px 20px;
+            font-weight: 500;
+            color: #495057;
+            background: transparent !important;
+            border: none;
+            position: relative;
+        }
+
+        .step-tabs .nav-link.active {
+            color: #0d6efd !important;
+        }
+
+        .step-tabs .nav-link.active::after {
+            content: '';
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            height: 4px;
+            background-color: #0d6efd;
+            border-radius: 2px 2px 0 0;
+        }
+
+        .card-section {
+            border-radius: 12px;
+        }
+
+        .location-btn {
+            font-size: 1.6rem;
+            cursor: pointer;
+        }
+
+        .loader {
+            border: 3px solid #f3f3f3;
+            border-top: 3px solid #0d6efd;
+            border-radius: 50%;
+            width: 20px;
+            height: 20px;
+            animation: spin 1s linear infinite;
+            display: none;
+        }
+
+        @keyframes spin {
+            0% {
+                transform: rotate(0deg);
+            }
+
+            100% {
+                transform: rotate(360deg);
+            }
+        }
+
+        .required::after {
+            content: " *";
+            color: red;
+        }
+
+        #pickup-map,
+        #drop-map {
+            height: 400px;
+            /* smaller than 600px */
+            border-radius: 8px;
+            width: 100%;
+        }
+
+        .card-section {
+            border-radius: 12px;
+            padding: 1rem;
+            margin-bottom: 1.5rem;
+        }
+
+        @media (max-width: 768px) {
+
+            #pickup-map,
+            #drop-map {
+                height: 300px;
+            }
+
+            .page-title {
+                display: none;
+            }
+
+            .waiting-delivery-agent-gif {
+                width: 300px !important;
+            }
+
+            #waitingCard {
+                left: 50% !important;
+            }
+        }
+
+        .map-loader {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            z-index: 9999;
+            display: none;
+            /* hidden by default */
+        }
+
+        .map-loader .spinner-border {
+            width: 3rem;
+            height: 3rem;
+        }
+
+        .order-summary-page {
+            background: #f9f9fb;
+        }
+
+        .order-summary-page .card {
+            border: none;
+        }
+
+        .order-summary-page .list-group-item {
+            border: none;
+            padding: 0.75rem 1rem;
+        }
+
+        /* Page background */
+        #orderSummaryPage {
+            background: #f6f7fb;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+            padding: 40px 0;
+        }
+
+        /* Card */
+        .order-card {
+            background: #fff;
+            border-radius: 10px;
+            padding: 30px;
+            width: 100%;
+            max-width: 900px;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.05);
+        }
+
+        /* Titles */
+        .order-title {
+            font-weight: 600;
+            font-size: 22px;
+            margin-bottom: 25px;
+            color: #1a1a1a;
+        }
+
+        .order-subtitle {
+            font-weight: 600;
+            margin-bottom: 10px;
+            color: #333;
+        }
+
+        /* Sections */
+        .order-section {
+            padding: 20px 0;
+            border-top: 1px solid #e6e6e6;
+        }
+
+        .order-section:first-of-type {
+            border-top: none;
+        }
+
+        /* Total */
+        .order-total {
+            font-size: 18px;
+            font-weight: 700;
+            color: #198754;
+            margin-top: 10px;
+        }
+
+        /* Confirm button */
+        .btn-confirm {
+            background: #2563eb;
+            color: #fff;
+            font-weight: 500;
+            padding: 10px 25px;
+            border-radius: 6px;
+            transition: 0.2s;
+            border: none;
+        }
+
+        .btn-confirm:hover {
+            background: #1e4fc3;
+        }
+
+        /* Payment buttons */
+        .btn-payment {
+            background: #fff;
+            border: 1px solid #e0e0e0;
+            border-radius: 8px;
+            padding: 6px 10px;
+            transition: all 0.2s ease-in-out;
+        }
+
+        .btn-payment img {
+            height: 30px;
+        }
+
+        .btn-payment:hover {
+            background: #f1f5ff;
+            border-color: #2563eb;
+        }
+
+        .btn-confirm {
+            background-color: #4a6cf7;
+            /* primary blue like in your design */
+            color: #fff;
+            font-weight: 500;
+            border-radius: 8px;
+            padding: 8px 20px;
+            transition: 0.3s ease;
+        }
+
+        .btn-confirm:hover {
+            background-color: #3652c7;
+        }
+    </style>
+</head>
+
+<body>
+    {% include 'customer/sidebar.html' %}
+
+    <div class="content">
+        {% include 'customer/navbar.html' %}
+        <div id="sidebarOverlay" class="overlay"></div>
+        <div id="order-confirmed-box">
+            <div id="waitingCard" style="
+                position: fixed;
+                top: 45%;
+                left: 55%;
+                transform: translate(-50%, -50%);
+                background: #fff;
+                border-radius: 10px;
+                box-shadow: 0 5px 15px rgba(0,0,0,0.3);
+                padding: 20px 30px;
+                text-align: center;
+                display: none;">
+                <div>
+                    <img src="../../static/images/waiting.gif" alt="Loading..." style="width:450px; margin-bottom:30px; border-radius: 10px;" class="waiting-delivery-agent-gif">
+                        
+                    <p style="font-weight:500; font-size:16px;" class="fw-bold">Waiting for delivery agent...</p>
+
+                    <div>
+                        <a href="{{ url_for('customer_dashboard') }}" class="btn btn-primary mt-2" style="padding: 10px 20px; font-size: 16px;">
+                        Return to Home
+                    </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="container py-4" id="orderFormContainer">
+            <h5 class="mb-4 fw-bold page-title">Add Courier</h5>
+
+            <div id="statusAlert" class="alert alert-dismissible fade show d-none" role="alert">
+                <span id="alertMessage"></span>
+                <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+            </div>
+
+            <ul class="nav nav-pills step-tabs" id="formTabs">
+                <li class="nav-item"><a class="nav-link active" data-bs-toggle="pill" href="#sender">Location</a></li>
+                <li class="nav-item"><a class="nav-link" data-bs-toggle="pill" href="#receiver">Receiver</a></li>
+                <li class="nav-item"><a class="nav-link" data-bs-toggle="pill" href="#order">Order</a></li>
+            </ul>
+
+            <form id="courierForm" class="shadow-lg p-4 rounded bg-white needs-validation" novalidate>
+
+                <div class="tab-content">
+                    <div class="tab-pane fade show active" id="sender">
+                        <div class="card card-section shadow-sm p-3">
+                            <h5 class="mb-3">Location Details</h5>
+                            <div class="mb-3">
+                                <label class="form-label">Select Pickup & Drop Location on Map</label>
+                                <div class="col-12 col-md-6">
+                                    <div class="d-flex align-items-center mb-2">
+                                        <input type="text" class="form-control me-2" id="pickup_address"
+                                            placeholder="Enter Pickup Location">
+                                        <button type="button" id="locateMeBtn" class="btn btn-outline-primary btn-sm"
+                                            title="Use my current location">
+                                            <i class="bi bi-geo-alt-fill"></i>
+                                        </button>
+                                    </div>
+
+                                    <div class="mb-3">
+                                        <input type="text" class="form-control mb-2" id="drop_address"
+                                            name="sender_pickup" placeholder="Enter Drop Location">
+                                    </div>
+
+                                </div>
+                                <div id="pickup-map" style="height:500px; border-radius:8px; position:relative;">
+                                    <div id="mapLoader" class="map-loader"
+                                        style="display:none; position:absolute; top:50%; left:50%; transform:translate(-50%, -50%);">
+                                        <div class="spinner-border text-primary" role="status"></div>
+                                    </div>
+                                </div>
+
+                                <input type="hidden" id="sender_lat" name="sender_lat">
+                                <input type="hidden" id="sender_lon" name="sender_lon">
+                                <input type="hidden" id="receiver_lat" name="receiver_lat">
+                                <input type="hidden" id="receiver_lon" name="receiver_lon">
+
+                            </div>
+
+                        </div>
+                    </div>
+
+                    <div class="tab-pane fade" id="receiver">
+                        <div class="card card-section shadow-sm p-3">
+                            <h5 class="mb-3">Receiver Details</h5>
+
+                            <div class="mb-3">
+                                <label for="receiver_name" class="form-label required">Receiver Name</label>
+                                <input type="text" class="form-control" id="receiver_name" name="receiver_name"
+                                    pattern="^[A-Za-z\s]+$" required>
+                                <div class="invalid-feedback">Please enter a valid name (letters only).</div>
+                            </div>
+                            <div class="mb-3">
+                                <label for="receiver_address" class="form-label required">Address</label>
+                                <textarea class="form-control" id="receiver_address" name="receiver_address" rows="2"
+                                    required></textarea>
+                                <div class="invalid-feedback">Receiver address is required.</div>
+                            </div>
+                            <div class="row">
+                                <div class="col-md-4 mb-3">
+                                    <label for="receiver_pincode" class="form-label required">Pincode</label>
+                                    <input type="text" class="form-control" id="receiver_pincode"
+                                        name="receiver_pincode" pattern="^[0-9]{6}$" required>
+                                    <div class="invalid-feedback">Please enter a valid 6-digit pincode.</div>
+                                </div>
+                                <!-- Receiver -->
+                                <div class="col-md-4 mb-3">
+                                    <label for="receiver_state" class="form-label required">State</label>
+                                    <select class="form-select" id="receiver_state" name="receiver_state" required>
+                                        <option value="">Select State</option>
+                                    </select>
+                                    <div class="invalid-feedback">State is required.</div>
+                                </div>
+
+                                <div class="col-md-4 mb-3">
+                                    <label for="receiver_city" class="form-label required">City</label>
+                                    <select class="form-select" id="receiver_city" name="receiver_city" required>
+                                        <option value="">Select City</option>
+                                    </select>
+                                    <div class="invalid-feedback">City is required.</div>
+                                </div>
+                            </div>
+                            <div class="row">
+                                <div class="col-md-4 mb-3">
+                                    <label for="receiver_phone" class="form-label required">Phone Number</label>
+                                    <input type="tel" class="form-control" id="receiver_phone" name="receiver_phone"
+                                        pattern="^[0-9]{10}$" maxlength="10" required>
+                                    <div class="invalid-feedback">Please enter a valid 10-digit phone number.</div>
+                                </div>
+                                <div class="col-md-4 mb-3">
+                                    <label for="receiver_alt_phone" class="form-label">Alt Phone Number</label>
+                                    <input type="text" class="form-control" id="receiver_alt_phone"
+                                        pattern="^[0-9]{10}$" maxlength="10" name="receiver_alt_phone">
+                                    <div class="invalid-feedback">Please enter a valid 10-digit phone number.</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="tab-pane fade" id="order">
+                        <div class="card card-section shadow-sm p-3">
+                            <h5 class="mb-3">Order Details</h5>
+
+                            <div class="mb-3">
+                                <label for="package_details" class="form-label">Package Description</label>
+                                <textarea class="form-control" id="package_details" name="package_details"
+                                    rows="2"></textarea>
+                            </div>
+
+                            <div class="mb-3">
+                                <label for="package_type" class="form-label required">Package Type</label>
+                                <select class="form-select" id="package_type" name="package_type" required>
+                                    <option value="" disabled selected>Select type</option>
+                                    <option value="Document">Document</option>
+                                    <option value="Parcel">Parcel</option>
+                                    <option value="Fragile">Fragile</option>
+                                    <option value="Food">Food</option>
+                                </select>
+                                <div class="invalid-feedback">Please select a package type.</div>
+                            </div>
+
+                            <div class="mb-3">
+                                <label for="weight" class="form-label required">Weight (kg)</label>
+                                <input type="number" class="form-control" id="weight" name="weight" step="0.01"
+                                    min="0.01" placeholder="Enter weight in kg" required>
+                                <div class="invalid-feedback">Please enter a valid weight greater than 0.</div>
+                            </div>
+
+                            <div class="mb-3">
+                                <label class="form-label required">Payment Mode</label>
+                                <div>
+                                    <div class="form-check form-check-inline">
+                                        <input class="form-check-input" type="radio" name="payment_mode"
+                                            id="payment_cash" value="Cash" required>
+                                        <label class="form-check-label" for="payment_cash">Cash</label>
+                                    </div>
+                                    <div class="form-check form-check-inline">
+                                        <input class="form-check-input" type="radio" name="payment_mode"
+                                            id="payment_online" value="Online">
+                                        <label class="form-check-label" for="payment_online">Online</label>
+                                    </div>
+                                </div>
+                                <div class="invalid-feedback">Please select a payment mode.</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="d-flex justify-content-between">
+                    <button type="button" class="btn btn-secondary" id="prevBtn"><i class="bi bi-arrow-left"></i>
+                        Previous</button>
+                    <button type="button" class="btn btn-primary" id="nextBtn">Next <i
+                            class="bi bi-arrow-right"></i></button>
+                    <button type="submit" class="btn btn-success" id="submitBtn">
+                        <i class="bi bi-check-circle"></i> Submit
+                    </button>
+                </div>
+        </div>
+
+        <div id="orderSummaryPage" class="container py-4" style="display: none;">
+            <div class="order-card">
+                <div id="statusAlert2" class="alert alert-dismissible fade show d-none" role="alert">
+                    <span id="alertMessage2"></span>
+                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                </div>
+
+                <div class="summary-header d-flex justify-content-between align-items-center pb-3">
+                    <h4 class="mb-0 order-title">Order Summary</h4>
+                    <button class="btn-close btn-close-black" onclick="closeBillPage(event)"></button>
+                </div>
+
+                <!-- Pickup & Drop details -->
+                <div class="order-section">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <h6 class="order-subtitle text-primary">
+                                <i class="fa-solid fa-location-arrow"></i> Pickup Details
+                            </h6>
+                            <p><strong>Name:</strong> <span id="pickupName"></span></p>
+                            <p><strong>Address:</strong> <span id="pickupAddress"></span></p>
+                            <p><strong>Contact:</strong>+91 <span id="pickupContact"></span></p>
+                        </div>
+                        <div class="col-md-6">
+                            <h6 class="order-subtitle text-danger">
+                                <i class="fa-solid fa-location-dot"></i> Drop Details
+                            </h6>
+                            <p><strong>Name:</strong> <span id="dropName"></span></p>
+                            <p><strong>Address:</strong> <span id="dropAddress"></span></p>
+                            <p><strong>City & State:</strong> <span id="dropCityState"></span></p>
+                            <p><strong>Contact:</strong>+91 <span id="dropContact"></span></p>
+                            <p><strong>Alt Contact:</strong>+91 <span id="dropAltContact"></span></p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Order Details -->
+                <div class="order-section">
+                    <h6 class="order-subtitle text-primary">
+                        <i class="fa-solid fa-circle-info"></i> Order Details
+                    </h6>
+                    <div class="row">
+                        <div class="col-md-6">
+                            <p><strong>Order Type:</strong> <span id="orderType"></span></p>
+                            <p><strong>Weight:</strong> <span id="orderWeight"></span></p>
+                            <p><strong>Description:</strong> <span id="orderDesc"></span></p>
+                        </div>
+                        <div class="col-md-6">
+                            <p><strong>Distance:</strong> <span id="orderDistance"></span></p>
+                            <p><strong>Fragile:</strong> <span id="orderFragile"></span></p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Price / Payment -->
+                <div class="order-section">
+                    <h6 class="order-subtitle text-primary">
+                        <i class="fa-solid fa-credit-card"></i> Price & Payment
+                    </h6>
+                    <div class="row">
+                        <div class="col-md-6">
+                            <p><strong>Base Fare:</strong> ₹<span id="baseFare"></span></p>
+                            <p><strong>Distance Fare:</strong> ₹<span id="distanceFare"></span></p>
+                            <p><strong>Weight Fare:</strong> ₹<span id="weightFare"></span></p>
+                            <p><strong>Other Charges:</strong> ₹<span id="otherCharges"></span></p>
+                            <p><strong>Tax (<span id="show-tax-percent"></span>%):</strong> ₹<span id="tax"></span></p>
+                        </div>
+                        <div class="col-md-6">
+                            <p><strong>Payment Method</strong></p>
+
+                            <!-- Payment Logos as buttons -->
+                            <div class="d-flex gap-2 mb-2" id="paymentMethod">
+                                <button class="btn btn-payment">
+                                    <img src="https://img.icons8.com/color/48/000000/visa.png" alt="Visa" />
+                                </button>
+                                <button class="btn btn-payment">
+                                    <img src="https://img.icons8.com/color/48/000000/mastercard.png" alt="Mastercard" />
+                                </button>
+                                <button class="btn btn-payment">
+                                    <img src="https://uxwing.com/wp-content/themes/uxwing/download/brands-and-social-media/upi-icon.png"
+                                        alt="UPI" />
+                                </button>
+                            </div>
+
+                            <p class="order-total mt-4">Total: ₹ <span id="totalPrice"></span></p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Terms & Conditions -->
+                <div class="order-section">
+                    <label class="form-check">
+                        <input type="checkbox" class="form-check-input" name="terms_and_condition"
+                            id="terms-and-condition">
+                        <span class="form-check-label">
+                            I have read and agree to the <a href="#">Terms & Conditions</a>
+                        </span>
+                    </label>
+                </div>
+
+                <!-- Buttons -->
+                <div class="text-end mt-3 d-flex justify-content-end gap-2">
+                    <!-- Cancel/Back Button -->
+                    <button class="btn btn-outline-secondary" onclick="closeBillPage(event)">
+                        <i class="bi bi-arrow-left-circle me-1"></i> Back
+                    </button>
+
+                    <!-- Confirm Button -->
+                    <button class="btn btn-confirm" type="button" id="confirmBtn">
+                        <i class="bi bi-check-circle me-1"></i> Confirm
+                    </button>
+                </div>
+            </div>
+        </div>
+        </form>
+
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <script src="{{ url_for('static', filename='js/state_city.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/sidebar.js') }}"></script>
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <script src="{{ url_for('static', filename='js/customer_notification.js') }}"></script>
+
+    <script>
+        let currentTab = 0;
+        const tabs = ["#sender", "#receiver", "#order"];
+
+        // Function to show the current tab and update navigation buttons
+        function showTab(n) {
+            // Remove active/show from all panes
+            $(".tab-pane").removeClass("active show");
+
+            // Activate the correct pane
+            $(tabs[n]).addClass("active show");
+
+            // Update nav link
+            $(".step-tabs .nav-link").removeClass("active");
+            $(`.step-tabs .nav-link:eq(${n})`).addClass("active");
+
+            // Toggle buttons
+            $("#prevBtn").toggle(n > 0);
+            $("#nextBtn").toggle(n < tabs.length - 1);
+            $("#submitBtn").toggle(n === tabs.length - 1);
+        }
+
+        // Handle 'Next' button click without validation
+        $("#nextBtn").click(function () {
+            currentTab++;
+            showTab(currentTab);
+        });
+
+        // Handle 'Previous' button click
+        $("#prevBtn").click(function () {
+            currentTab--;
+            showTab(currentTab);
+        });
+
+        $('.step-tabs .nav-link').click(function (e) {
+            e.preventDefault();
+            const tabIndex = $(this).parent().index();
+            currentTab = tabIndex;    // update global
+            showTab(currentTab);      // now shows correct tab
+        });
+
+        function validateForm() {
+            // Required fields with custom messages
+            const requiredFields = {
+                "receiver_name": "Receiver name is required.",
+                "receiver_phone": "Receiver phone number is required.",
+                "receiver_address": "Receiver address is required.",
+                "package_details": "Package details are required.",
+                "package_type": "Please select a package type.",
+                "weight": "Package weight is required."
+                // payment_mode handled separately
+            };
+
+            let isValid = true;
+            let errorMsg = "";
+            let fieldId = null;
+
+            // Reset previous errors
+            $(".error-msg").remove();
+
+            // Loop through fields
+            for (const id in requiredFields) {
+                const $field = $("#" + id);
+                const value = $field.val()?.trim();
+
+                if (!value) {
+                    isValid = false;
+                    errorMsg = requiredFields[id];
+                    fieldId = id;
+                    showError($field, errorMsg);
+                    return { isValid, errorMsg, fieldId };
+                }
+
+                // Phone validation
+                if ((id.includes("phone")) && !/^\d{10,15}$/.test(value)) {
+                    isValid = false;
+                    errorMsg = "Enter a valid phone number (10–15 digits).";
+                    fieldId = id;
+                    showError($field, errorMsg);
+                    return { isValid, errorMsg, fieldId };
+                }
+
+                // Weight validation
+                if (id === "weight" && (isNaN(value) || Number(value) <= 0)) {
+                    isValid = false;
+                    errorMsg = "Enter a valid package weight (greater than 0).";
+                    fieldId = id;
+                    showError($field, errorMsg);
+                    return { isValid, errorMsg, fieldId };
+                }
+            }
+
+            // Payment mode validation
+            if (!$("input[name='payment_mode']:checked").val()) {
+                isValid = false;
+                errorMsg = "Please select a payment mode.";
+                fieldId = "payment_mode";
+                showError($("input[name='payment_mode']").last(), errorMsg);
+                return { isValid, errorMsg, fieldId };
+            }
+
+            return { isValid: true, errorMsg: "", fieldId: null };
+        }
+
+        // Helper to show error message
+        function showError($field, message) {
+            $("#alertMessage").text(message);
+            $("#statusAlert")
+                .removeClass("d-none alert-success")
+                .addClass("alert-danger")
+                .show();
+
+            // Auto hide after 4 seconds
+            setTimeout(() => {
+                $("#statusAlert").fadeOut(() => {
+                    $("#statusAlert").addClass("d-none").show(); // reset state
+                });
+            }, 4000);
+        }
+
+        // Handle form submission - This is where the single validation happens
+        $("#courierForm").on("submit", function (e) {
+            e.preventDefault();
+
+            const result = validateForm();
+            if (!result.isValid) {
+                console.log("Error:", result.errorMsg);
+                return;
+            }
+
+            // AJAX request is now executed only if all tabs are valid
+            // Step 1: Preview
+            $.ajax({
+                url: "/customer/preview_order",
+                method: "POST",
+                data: $(this).serialize(),
+                beforeSend: function () {
+                    $("#submitBtn").prop("disabled", true)
+                        .html('<span class="spinner-border spinner-border-sm"></span> Calculating...');
+                },
+                success: function (res) {
+                    if (res.success) {
+                        // Show bill in modal
+                        console.log(res);
+                        showBillPage(res.bill);
+                    } else {
+                        showAlert("Error: " + res.error, "danger");
+                    }
+                },
+                complete: function () {
+                    $("#submitBtn").prop("disabled", false)
+                        .html('<i class="bi bi-check-circle"></i> Submit');
+                }
+
+            });
+
+        });
+
+        $(document).ready(function () {
+            showTab(currentTab);
+            populateStates("receiver_state", "receiver_city");
+        });
+
+        function showAlert(message, type = "success", duration = 4000) {
+            const $alert = $("#statusAlert");
+            $("#alertMessage").text(message);
+            $alert.removeClass("alert-success alert-danger alert-warning alert-info").addClass(`alert-${type}`);
+
+            // Show alert
+            $alert.removeClass("d-none").addClass("show");
+
+            // Auto-hide after duration
+            setTimeout(() => {
+                $alert.removeClass("show").addClass("d-none");
+            }, duration);
+        }
+
+
+    </script>
+    <script>
+        const map = L.map('pickup-map').setView([20.5937, 78.9629], 5);
+        L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png').addTo(map);
+
+        let pickupMarker = null;
+        let dropMarker = null;
+        let activeMarkerType = null; // will be "pickup" or "drop"
+
+        let routeLine = null; // Store route polyline
+
+        function showMapLoader() {
+            document.getElementById("mapLoader").style.display = "block";
+        }
+
+        function hideMapLoader() {
+            document.getElementById("mapLoader").style.display = "none";
+        }
+
+
+        // Function to draw route if both pickup & drop exist
+        function drawRoute() {
+            if (pickupMarker && dropMarker) {
+                if (routeLine) map.removeLayer(routeLine);
+
+                const pickupLatLng = pickupMarker.getLatLng();
+                const dropLatLng = dropMarker.getLatLng();
+
+                showMapLoader();
+                fetch(`https://router.project-osrm.org/route/v1/driving/${pickupLatLng.lng},${pickupLatLng.lat};${dropLatLng.lng},${dropLatLng.lat}?overview=full&geometries=geojson`)
+                    .then(res => res.json())
+                    .then(data => {
+                        if (data.routes && data.routes.length > 0) {
+                            const coords = data.routes[0].geometry.coordinates.map(c => [c[1], c[0]]);
+                            routeLine = L.polyline(coords, { color: "blue", weight: 4, opacity: 0.7 }).addTo(map);
+                            map.fitBounds(routeLine.getBounds(), { padding: [40, 40] });
+                        }
+                    })
+                    .catch(err => console.error("Route fetch error:", err))
+                    .finally(() => {
+                        hideMapLoader();
+                    });
+            }
+        }
+
+        // Modify existing updateMarkerFromInput and map.on('click') to call drawRoute()
+        function updateMarkerFromInput(inputId, isPickup = true) {
+            const address = document.getElementById(inputId).value;
+            if (!address) return;
+
+            showMapLoader();
+            fetch(`https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(address)}`)
+                .then(res => res.json())
+                .then(data => {
+                    if (data && data.length > 0) {
+                        const lat = parseFloat(data[0].lat);
+                        const lon = parseFloat(data[0].lon);
+
+                        let marker = isPickup ? pickupMarker : dropMarker;
+                        if (marker) map.removeLayer(marker);
+
+                        marker = L.marker([lat, lon], { draggable: true }).addTo(map)
+                            .bindPopup(isPickup ? "Pickup" : "Drop").openPopup();
+
+                        if (isPickup) {
+                            pickupMarker = marker;
+                            document.getElementById("sender_lat").value = lat;
+                            document.getElementById("sender_lon").value = lon;
+                        } else {
+                            dropMarker = marker;
+                            document.getElementById("receiver_lat").value = lat;
+                            document.getElementById("receiver_lon").value = lon;
+                        }
+
+                        map.setView([lat, lon], 14);
+
+                        // Allow marker drag update
+                        marker.on("dragend", function (e) {
+                            const { lat, lng } = e.target.getLatLng();
+                            if (isPickup) {
+                                document.getElementById("sender_lat").value = lat;
+                                document.getElementById("sender_lon").value = lng;
+                            } else {
+                                document.getElementById("receiver_lat").value = lat;
+                                document.getElementById("receiver_lon").value = lng;
+                            }
+                            drawRoute();
+                        });
+
+                        drawRoute();
+                    }
+                })
+                .finally(() => {
+                    hideMapLoader();
+                });
+        }
+
+        function reverseGeocode(lat, lon, callback) {
+            showMapLoader();
+            fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lon}`)
+                .then(res => res.json())
+                .then(data => {
+                    callback(data.display_name || `${lat}, ${lon}`);
+                })
+                .catch(() => {
+                    callback(`${lat}, ${lon}`);
+                })
+                .finally(() => {
+                    hideMapLoader();
+                });
+        }
+
+
+
+        map.on("click", function (e) {
+            if (!activeMarkerType) {
+                alert("Please select Pickup or Drop field first.");
+                return;
+            }
+
+            const latlng = e.latlng;
+
+            if (activeMarkerType === "pickup") {
+                if (pickupMarker) map.removeLayer(pickupMarker);
+
+                pickupMarker = L.marker(latlng, { draggable: true }).addTo(map)
+                    .bindPopup("Pickup").openPopup();
+
+                reverseGeocode(latlng.lat, latlng.lng, function (address) {
+                    document.getElementById("pickup_address").value = address;
+                });
+
+                document.getElementById("sender_lat").value = latlng.lat;
+                document.getElementById("sender_lon").value = latlng.lng;
+
+                pickupMarker.on("dragend", function (e) {
+                    const { lat, lng } = e.target.getLatLng();
+                    document.getElementById("sender_lat").value = lat;
+                    document.getElementById("sender_lon").value = lng;
+                    drawRoute();
+                });
+
+            } else {
+                if (dropMarker) map.removeLayer(dropMarker);
+
+                dropMarker = L.marker(latlng, { draggable: true }).addTo(map)
+                    .bindPopup("Drop").openPopup();
+
+                reverseGeocode(latlng.lat, latlng.lng, function (address) {
+                    document.getElementById("drop_address").value = address;
+                });
+
+                document.getElementById("receiver_lat").value = latlng.lat;
+                document.getElementById("receiver_lon").value = latlng.lng;
+
+                dropMarker.on("dragend", function (e) {
+                    const { lat, lng } = e.target.getLatLng();
+                    document.getElementById("receiver_lat").value = lat;
+                    document.getElementById("receiver_lon").value = lng;
+                    drawRoute();
+                });
+            }
+
+            drawRoute(); // always check if both are set
+        });
+
+
+        document.getElementById("pickup_address").addEventListener("focus", function () {
+            activeMarkerType = "pickup";
+        });
+
+        document.getElementById("drop_address").addEventListener("focus", function () {
+            activeMarkerType = "drop";
+        });
+
+    </script>
+    <script>
+        document.getElementById("locateMeBtn").addEventListener("click", function () {
+            if (navigator.geolocation) {
+                showMapLoader();
+
+                navigator.geolocation.getCurrentPosition(function (pos) {
+                    const lat = pos.coords.latitude;
+                    const lon = pos.coords.longitude;
+
+                    if (pickupMarker) map.removeLayer(pickupMarker);
+
+                    pickupMarker = L.marker([lat, lon], { draggable: true }).addTo(map)
+                        .bindPopup("Pickup (My Location)").openPopup();
+
+                    document.getElementById("sender_lat").value = lat;
+                    document.getElementById("sender_lon").value = lon;
+
+                    map.setView([lat, lon], 15);
+
+                    // Reverse geocode to fill input
+                    fetch(`https://nominatim.openstreetmap.org/reverse?format=json&lat=${lat}&lon=${lon}`)
+                        .then(res => res.json())
+                        .then(data => {
+                            document.getElementById("pickup_address").value = data.display_name || '';
+                        })
+                        .catch(() => {
+                            alert("Failed to fetch address.");
+                        })
+                        .finally(() => {
+                            hideMapLoader(); // hide loader once done
+                        });
+
+                    // Allow drag update
+                    pickupMarker.on("dragend", function (e) {
+                        const { lat, lng } = e.target.getLatLng();
+                        document.getElementById("sender_lat").value = lat;
+                        document.getElementById("sender_lon").value = lng;
+                        drawRoute();
+                    });
+
+                    drawRoute();
+                }, function () {
+                    alert("Unable to fetch your location. Please enable GPS.");
+                    hideMapLoader(); // hide loader if error
+                });
+            } else {
+                alert("Geolocation not supported in your browser.");
+            }
+        });
+
+    </script>
+
+    <!-- for displaying bill details or summary  -->
+    <script>
+        function showBillPage(bill) {
+            // Pickup details
+            $("#pickupName").text(bill.pickup_name || "");
+            $("#pickupAddress").text(bill.pickup_address || "");
+            $("#pickupContact").text(bill.pickup_contact || "");
+
+            // Drop details
+            $("#dropName").text(bill.drop_name || "");
+            $("#dropAddress").text(bill.drop_address || "");
+            $("#dropCityState").text(bill.drop_city_state || "");
+            $("#dropContact").text(bill.drop_contact || "");
+            $("#dropAltContact").text(bill.drop_alt_contact || "--");
+
+            // Order details
+            $("#orderType").text(bill.order_type || "");
+            $("#orderWeight").text(bill.weight + " kg");
+            $("#orderDistance").text(bill.distance + " km");
+            $("#orderFragile").text(bill.fragile ? "Yes" : "No");
+            $("#orderDesc").text(bill.order_desc || "--");
+
+            // Price / Payment
+            $("#baseFare").text(bill.base_fare || "0");
+            $("#distanceFare").text(bill.distance_charge || "0");
+            $("#weightFare").text(bill.weight_charge || "0");
+            $("#otherCharges").text(bill.other_charge || "0");
+            $("#tax").text(bill.tax || "0");
+            $("#totalPrice").text(bill.total_price || "0");
+            $("#show-tax-percent").text(bill.tax_percent || "0");
+
+            // Payment Method Handling
+            if (bill.payment_method && bill.payment_method.toLowerCase() === "cash") {
+                // Hide the payment buttons
+                $("#paymentMethod").removeClass("d-block").addClass("d-none");
+
+                // Show cash payment message
+                if ($("#cashMessage").length === 0) {
+                    $("#paymentMethod").parent().append(
+                        '<p id="cashMessage" class="text-success fw-bold mt-2 d-block">Cash on Delivery – Please pay the amount to the delivery agent upon delivery.</p>'
+                    );
+                } else {
+                    $("#cashMessage").removeClass("d-none").addClass("d-block");
+                }
+            } else {
+                // Show payment buttons
+                $("#paymentMethod").removeClass("d-none").addClass("d-block");
+                $("#cashMessage").removeClass("d-block").addClass("d-none");
+            }
+
+            // Show the order summary page (make sure it's visible)
+            $("#orderSummaryPage").show();
+            $("#orderFormContainer").hide();
+        }
+
+        function closeBillPage(event) {
+            if (event) event.preventDefault();
+            document.getElementById("orderSummaryPage").style.display = "none";
+            document.getElementById("orderFormContainer").style.display = "block";
+        }
+
+        function showErrorOrder($field, message) {
+            $("#alertMessage2").text(message);
+            $("#statusAlert2")
+                .removeClass("d-none alert-success")
+                .addClass("alert-danger")
+                .show();
+
+            // Auto hide after 4 seconds
+            setTimeout(() => {
+                $("#statusAlert2").fadeOut(() => {
+                    $("#statusAlert2").addClass("d-none").show(); // reset state
+                });
+            }, 4000);
+        }
+
+        // -------- Saving Order into DB -----------
+        $(document).on("click", "#confirmBtn", function () {
+            // checking if user has selected terms & conditions option
+            if (!$('#terms-and-condition').is(':checked')) {
+                showErrorOrder("terms-and-condition", "Please Agree to Terms & Conditions.!");
+                return;
+            }
+
+            $.ajax({
+                url: "/customer/save_order",
+                method: "POST",
+                data: $("#courierForm").serialize(),
+                beforeSend: function () {
+                    $("#confirmBtn").prop("disabled", true)
+                        .html('<span class="spinner-border spinner-border-sm"></span> Saving...');
+                },
+                success: function (res) {
+                    if (res.success) {
+                        // Hide modal & show success
+                        $("#previewModal").modal("hide");
+                        showAlert("Order placed successfully! Tracking ID: " + res.tracking_id, "success");
+
+                        // Show waiting card after 2 seconds (2000 milliseconds)
+                        setTimeout(function() {
+                            $("#waitingCard").fadeIn(300); // fadeIn for smooth animation
+                            $("#orderSummaryPage").hide();
+                            $("#orderFormContainer").hide();
+                        }, 2000);
+
+                    } else {
+                        showAlert("Error: " + res.error, "danger");
+                    }
+                },
+                complete: function () {
+                    $("#confirmBtn").prop("disabled", false)
+                        .html('<i class="bi bi-check-circle me-1"></i> Confirm');
+                },
+                error: function (xhr) {
+                    showAlert("Something went wrong. Please try again.", "danger");
+                }
+            });
+        });
+    </script>
+</body>
+
+</html>

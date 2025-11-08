@@ -1,0 +1,263 @@
+<!-- templates/login.html -->
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SecureTrack - Login</title>
+    <!-- Bootstrap CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Poppins', sans-serif;
+            background: url('../static/images/background-img.png') no-repeat center center/cover;
+            color: #fff;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+        }
+
+        /* Dark overlay */
+        body::before {
+            content: "";
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.6);
+            z-index: 0;
+        }
+
+        .login-container {
+            background: rgba(255, 255, 255, 0.07);
+            backdrop-filter: blur(12px);
+            padding: 2.5rem;
+            border-radius: 20px;
+            max-width: 420px;
+            width: 100%;
+            margin: auto;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.45);
+            position: relative;
+            z-index: 1;
+            animation: fadeIn 1s ease-in-out;
+        }
+
+        .app-title {
+            text-align: center;
+            font-size: 2rem;
+            font-weight: 700;
+            color: #38bdf8;
+            margin-bottom: 1.5rem;
+        }
+
+        .login-container h2 {
+            font-weight: 700;
+            color: #38bdf8;
+        }
+
+        .form-control {
+            background-color: rgba(255, 255, 255, 0.12);
+            border: none;
+            color: #fff;
+            border-radius: 12px;
+            padding: 0.8rem;
+        }
+
+        .form-control:focus {
+            background-color: rgba(255, 255, 255, 0.2);
+            box-shadow: none;
+            border: 1px solid #38bdf8;
+            color: #fff;
+        }
+
+        .btn-custom {
+            background: linear-gradient(135deg, #38bdf8, #0ea5e9);
+            border: none;
+            transition: 0.3s;
+            border-radius: 12px;
+            font-weight: 600;
+            padding: 0.8rem;
+        }
+
+        .btn-custom:hover {
+            background: linear-gradient(135deg, #0ea5e9, #0284c7);
+            transform: translateY(-2px);
+        }
+
+        label {
+            font-weight: 500;
+        }
+
+        a {
+            text-decoration: none;
+        }
+
+        a.text-info:hover {
+            text-decoration: underline;
+        }
+
+        .error-message {
+            color: #ff6b6b;
+            font-size: 0.875rem;
+            margin-top: 5px;
+        }
+
+        /* Animation */
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(-20px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        /* 📱 Responsive for phones */
+        @media (max-width: 576px) {
+            body {
+                padding: 1rem;
+            }
+
+            .login-container {
+                padding: 1.5rem;
+                border-radius: 15px;
+                max-width: 100%;
+            }
+
+            .app-title {
+                font-size: 1.6rem;
+                margin-bottom: 1rem;
+                margin-top: -70px;
+            }
+
+            .login-container h2 {
+                font-size: 1.4rem;
+            }
+
+            .form-control {
+                padding: 0.6rem;
+                font-size: 0.9rem;
+            }
+
+            .btn-custom {
+                padding: 0.6rem;
+                font-size: 0.95rem;
+            }
+
+            label {
+                font-size: 0.85rem;
+            }
+
+            .error-message {
+                font-size: 0.8rem;
+            }
+
+            p {
+                font-size: 0.85rem;
+            }
+        }
+
+        .btn-close-sm {
+            width: .6em;
+            height: .3em;
+            background-size: .6em .6em;
+        }
+    </style>
+</head>
+
+<body>
+    <div>
+        <!-- App Name -->
+        <div class="app-title">SecureTrack</div>
+
+        <!-- Login Card -->
+        <div class="login-container">
+            <h2 class="text-center mb-4">Login</h2>
+            <form id="loginForm" action="/login" method="POST">
+                {% with messages = get_flashed_messages(with_categories=true) %}
+                {% if messages %}
+                <div class="container mt-3 p-0">
+                    {% for category, message in messages %}
+                    <div class="alert alert-{{ category }} alert-dismissible fade show d-flex justify-content-between align-items-center"
+                        role="alert" style="padding: .5rem .75rem;">
+                        <span>{{ message }}</span>
+                        <button type="button" class="btn-close btn-close-sm ms-2" data-bs-dismiss="alert"
+                            aria-label="Close"></button>
+                    </div>
+                    {% endfor %}
+                </div>
+                {% endif %}
+                {% endwith %}
+
+
+                <div class="mb-3">
+                    <label for="email" class="form-label">Email Address</label>
+                    <input type="text" name="email" class="form-control" id="email" placeholder="Enter your email">
+                    <div class="error-message" id="emailError"></div>
+                </div>
+
+                <div class="mb-3">
+                    <label for="password" class="form-label">Password</label>
+                    <input type="password" name="password" class="form-control" id="password"
+                        placeholder="Enter your password">
+                    <div class="error-message" id="passwordError"></div>
+                </div>
+
+                <button type="submit" class="btn btn-custom w-100">Login</button>
+            </form>
+            <p class="text-center mt-3">Don't have an account? <a href="/register" class="text-info fw-bold">Register
+                    here</a></p>
+        </div>
+    </div>
+
+    <!-- Bootstrap JS -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+    <!-- jQuery -->
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+
+    <script>
+        $(document).ready(function () {
+            $("#loginForm").on("submit", function (e) {
+                let isValid = true;
+
+                // Email validation
+                let email = $("#email").val().trim();
+                let emailPattern = /^[^ ]+@[^ ]+\.[a-z]{2,3}$/;
+                if (email === "") {
+                    $("#emailError").text("Email is required");
+                    isValid = false;
+                } else if (!emailPattern.test(email)) {
+                    $("#emailError").text("Enter a valid email address");
+                    isValid = false;
+                }
+
+                // Password validation
+                let password = $("#password").val().trim();
+                if (password === "") {
+                    $("#passwordError").text("Password is required");
+                    isValid = false;
+                }
+
+                if (!isValid) {
+                    e.preventDefault();
+                }
+            });
+
+            // Remove error on focus
+            $("#email, #password").on("focus", function () {
+                $(this).next(".error-message").text("");
+            });
+        });
+    </script>
+</body>
+
+</html>

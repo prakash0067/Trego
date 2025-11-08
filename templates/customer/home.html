@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Home</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css" rel="stylesheet">
+
+    <!-- Font Awesome 6 Free CDN -->
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.6.0/css/all.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="../../static/css/styles.css">
+
+    <style>
+        .order-notification {
+            position: fixed;
+            bottom: -100%;
+            /* hidden */
+            left: 50%;
+            transform: translateX(-50%) scale(0.9);
+            width: 90%;
+            max-width: 420px;
+            background: #ffffff;
+            border-radius: 20px;
+            z-index: 2000;
+            opacity: 0;
+            transition: all 0.4s ease-in-out;
+            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.15);
+            border: 1px solid #eee;
+        }
+
+        /* Show animation */
+        .order-notification.show {
+            bottom: 30px;
+            opacity: 1;
+            transform: translateX(-50%) scale(1);
+            animation: slideUp 0.5s ease-out;
+        }
+
+        @keyframes slideUp {
+            from {
+                bottom: -150px;
+                opacity: 0;
+                transform: translateX(-50%) scale(0.95);
+            }
+
+            to {
+                bottom: 30px;
+                opacity: 1;
+                transform: translateX(-50%) scale(1);
+            }
+        }
+
+        .order-details {
+            font-size: 0.95rem;
+            color: #333;
+        }
+
+        .order-details strong {
+            color: #111;
+        }
+
+        .btn {
+            border-radius: 12px;
+            font-weight: 600;
+            padding: 10px 0;
+        }
+
+        .glass-card .card-body {
+            flex-direction: unset;
+            /* stack content vertically */
+            align-items: flex-start;
+            /* align left */
+            text-align: left;
+        }
+
+        .orders-list {
+            overflow: auto;
+            max-height: 25rem;
+        }
+
+        @media (max-width: 768px) {
+            .customer-greeting-name {
+                font-size: 15px !important;
+            }
+
+            .customer-greeting-message {
+                font-size: 12px !important;
+                margin-bottom: 0px;
+            }
+
+            .send-package-txt {
+                display: none;
+            }
+
+            .send-package-btn {
+                border-radius: 5px !important;
+            }
+
+            .order-current-details {
+                font-size: 15px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <!-- Sidebar -->
+    {% include 'customer/sidebar.html' %}
+
+    <!-- Main Content -->
+    <div class="content">
+
+        <!-- navbar  -->
+        {% include 'customer/navbar.html' %}
+
+        <div id="sidebarOverlay" class="overlay"></div>
+        <div class="container p-4">
+            <div class="">
+                <!-- Welcome + CTA -->
+                <div class="d-flex justify-content-between align-items-center mb-4">
+                    <div>
+                        <h4 class="fw-bold customer-greeting-name">Hello, {{ session.get('username') }} 👋</h4>
+                        <p class="text-muted customer-greeting-message">Here’s what’s happening with your deliveries
+                            today</p>
+                    </div>
+                    <a href="{{ url_for('customer.send_package') }}"
+                        class="btn-sm btn-primary btn p-2 send-package-btn">
+                        <i class="fa-solid fa-paper-plane me-1"></i> <span class="send-package-txt">Send Package</span>
+                    </a>
+                </div>
+
+                <div class="row g-4">
+                    <!-- Quick Stats -->
+                    <div class="col-6 col-md-3">
+                        <div class="card glass-card with-strip text-center p-3 shadow-sm border-0" id="activeCard">
+                            <i class="fa-solid fa-truck-fast fa-2x text-primary mb-2"></i>
+                            <h6 class="fw-bold">Active Orders</h6>
+                            <h3>{{ active_orders }}</h3>
+                        </div>
+                    </div>
+                    <div class="col-6 col-md-3">
+                        <div class="card glass-card with-strip text-center p-3 shadow-sm border-0" id="deliveredCard">
+                            <i class="fa-solid fa-rectangle-list fa-2x text-success mb-2"></i>
+                            <h6 class="fw-bold">Delivered</h6>
+                            <h3>{{ delivered_orders }}</h3>
+                        </div>
+                    </div>
+                    <div class="col-6 col-md-3">
+                        <div class="card glass-card with-strip text-center p-3 shadow-sm border-0">
+                            <i class="fa-solid fa-clock fa-2x text-warning mb-2"></i>
+                            <h6 class="fw-bold">Total Orders</h6>
+                            <h3>{{ total_orders }}</h3>
+                        </div>
+                    </div>
+                    <div class="col-6 col-md-3">
+                        <div class="card glass-card with-strip text-center p-3 shadow-sm border-0">
+                            <i class="fa-solid fa-wallet fa-2x text-info mb-2"></i>
+                            <h6 class="fw-bold">Payments Due</h6>
+                            <h3>₹ 0</h3>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Recent / Active Orders -->
+                <div class="mt-5" id="activeOrders">
+                    <h5 class="fw-bold mb-3"><i class="fa-solid fa-list me-2 text-primary"></i> Recent Orders</h5>
+                    <div class="card shadow-sm border-0 p-3 orders-list">
+                        {% if active_orders_list %}
+                        {% for order in active_orders_list %}
+                        <div class="d-flex justify-content-between align-items-center border-bottom py-3 order-card">
+                            <div class="d-flex align-items-center order-current-details">
+                                <!-- Status GIF -->
+                                <div class="me-3">
+                                    {% if order.status == 'Pending' %}
+                                    <img src="{{ url_for('static', filename='images/waiting-2.gif') }}" alt="Pending"
+                                        width="50" height="50" style="border-radius: 15%;">
+                                    {% elif order.status == 'Picked Up' %}
+                                    <img src="{{ url_for('static', filename='images/pickedup.gif') }}" alt="Picked Up"
+                                        width="50" height="50" style="border-radius: 15%;">
+                                    {% elif order.status == 'In Transit' %}
+                                    <img src="{{ url_for('static', filename='images/intransit.gif') }}" alt="In Transit"
+                                        width="50" height="50" style="border-radius: 15%;">
+                                    {% elif order.status == 'Out for Delivery' %}
+                                    <img src="{{ url_for('static', filename='images/outfordelivery.gif') }}"
+                                        alt="Out for Delivery" width="50" height="50" style="border-radius: 15%;">
+                                    {% elif order.status == 'Delivered' %}
+                                    <img src="{{ url_for('static', filename='images/delivered.gif') }}" alt="Delivered"
+                                        width="50" height="50" style="border-radius: 15%;">
+                                    {% elif order.status == 'Failed Delivery' %}
+                                    <img src="{{ url_for('static', filename='images/faileddelivery.gif') }}"
+                                        alt="Failed Delivery" width="50" height="50" style="border-radius: 15%;">
+                                    {% elif order.status == 'Returned' %}
+                                    <img src="{{ url_for('static', filename='images/returned.gif') }}" alt="Returned"
+                                        width="50" height="50" style="border-radius: 15%;">
+                                    {% elif order.status == 'Cancelled' %}
+                                    <img src="{{ url_for('static', filename='images/cancelled.gif') }}" alt="Cancelled"
+                                        width="50" height="50" style="border-radius: 15%;">
+                                    {% elif order.status == 'Assigned' %}
+                                    <img src="{{ url_for('static', filename='images/waiting.gif') }}" alt="Assigned"
+                                        width="50" height="50" style="border-radius: 15%;">
+                                    {% endif %}
+                                </div>
+
+                                <div>
+                                    <h6 class="fw-bold mb-1">#{{ order.tracking_id }}</h6>
+                                    <p class="small text-muted mb-1">
+                                        {{ order.sender_city }} → {{ order.receiver_city }}
+                                    </p>
+                                    <p class="small text-muted mb-1">
+                                        Weight: {{ order.weight }} kg | Package: {{ order.package_type }}
+                                    </p>
+                                    <span class="badge 
+                            {% if order.status in ['Pending','Assigned'] %}bg-warning
+                            {% elif order.status in ['Picked Up','In Transit','Out for Delivery'] %}bg-info
+                            {% elif order.status == 'Delivered' %}bg-success
+                            {% else %}bg-danger{% endif %}
+                        ">
+                                        {{ order.status }}
+                                    </span>
+                                </div>
+                            </div>
+
+                            <!-- Track Button -->
+                            <div class="me-3 text-center order-current-details" style="min-width: 120px;">
+                                {% if order.status in ['In Transit', 'Out for Delivery', 'Assigned'] %}
+                                <a href="{{ url_for('customer.track_order', order_id=order.id) }}" class="btn btn-outline-primary btn-sm px-3 mb-2">
+                                    <i class="fa-solid fa-location-dot me-1"></i> Track
+                                </a>
+                                {% endif %}
+
+                                <!-- Left: Created Date -->
+                                <p class="small text-muted mb-0">
+                                    {{ order.created_at.strftime('%d %b, %Y') }}
+                                </p>
+                                <p class="small text-muted mb-0">
+                                    {{ order.created_at.strftime('%I:%M %p') }}
+                                </p>
+                            </div>
+                        </div>
+                        {% endfor %}
+                        {% else %}
+                        <p class="text-muted text-center my-3">No active orders 🚚</p>
+                        {% endif %}
+                    </div>
+                </div>
+
+
+                <!-- Past Orders -->
+                <div class="mt-5" id="deliveredOrders">
+                    <h5 class="fw-bold mb-3">
+                        <i class="fa-solid fa-clock-rotate-left me-2 text-secondary"></i> Delivered Orders
+                    </h5>
+                    <div class="card shadow-sm border-0 p-3 orders-list">
+                        {% if delivered_orders_list %}
+                        {% for order in delivered_orders_list %}
+                        <div class="d-flex justify-content-between align-items-center border-bottom py-3 order-card order-current-details">
+
+                            <!-- Left: Status GIF & Info -->
+                            <div class="d-flex align-items-center flex-grow-1">
+                                <div class="me-3">
+                                    <img src="{{ url_for('static', filename='images/pickup.gif') }}" alt="Delivered"
+                                        width="50" height="50" style="border-radius: 15%;">
+                                </div>
+                                <div>
+                                    <h6 class="fw-bold mb-1">#{{ order.tracking_id }}</h6>
+                                    <p class="small text-muted mb-1">
+                                        {{ order.sender_city }} → {{ order.receiver_city }}
+                                    </p>
+                                    <span class="badge bg-success">{{ order.status }}</span>
+                                </div>
+                            </div>
+
+                            <!-- Center: View Button -->
+                            <div class="text-center" style="min-width: 140px;">
+                                <a href="" class="btn btn-outline-secondary btn-sm px-3 mb-2">
+                                    <i class="fa-solid fa-file-invoice me-1"></i> View
+                                </a>
+
+                            <!-- Right: Created Date -->
+                                <p class="small text-muted mb-0">
+                                    {{ order.created_at.strftime('%d %b, %Y') }}
+                                </p>
+                                <p class="small text-muted mb-0">
+                                    {{ order.created_at.strftime('%I:%M %p') }}
+                                </p>
+                            </div>
+
+                        </div>
+                        {% endfor %}
+                        {% else %}
+                        <p class="text-muted text-center my-3">No past orders yet 📦</p>
+                        {% endif %}
+                    </div>
+                </div>
+
+
+                <!-- Support -->
+                <div class="mt-4">
+                    <div class="card shadow-sm border-0 p-4 text-center">
+                        <h6 class="fw-bold mb-2"><i class="fa-solid fa-headset me-2 text-primary"></i> Need
+                            Help?</h6>
+                        <p class="text-muted mb-3">Our support team is here for you 24/7</p>
+                        <div class="d-flex justify-content-center gap-3">
+                            <a href="tel:+911234567890" class="btn btn-outline-primary px-3"><i
+                                    class="bi bi-telephone me-1"></i> Call</a>
+                            <a href="#" class="btn btn-outline-success px-3"><i class="bi bi-chat-dots me-1"></i>
+                                Chat</a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <script src="{{ url_for('static', filename='js/sidebar.js') }}"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="{{ url_for('static', filename='js/customer_notification.js') }}"></script>
+
+    <script>
+        $(document).ready(function () {
+            // Delivered Card -> Past Orders
+            $("#deliveredCard").on("click", function () {
+                $('html, body').animate({
+                    scrollTop: $("#deliveredOrders").offset().top - 80
+                }, 800);
+            });
+
+            // Active Card -> Active Orders
+            $("#activeCard").on("click", function () {
+                $('html, body').animate({
+                    scrollTop: $("#activeOrders").offset().top - 80
+                }, 800);
+            });
+        });
+    </script>
+
+</body>
+
+</html>

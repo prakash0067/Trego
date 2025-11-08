@@ -1,0 +1,38 @@
+.order-notification {
+    position: fixed;
+    bottom: -100%;
+    /* hidden */
+    left: 50%;
+    transform: translateX(-50%) scale(0.9);
+    width: 90%;
+    max-width: 420px;
+    background: #ffffff;
+    border-radius: 20px;
+    z-index: 2000;
+    opacity: 0;
+    transition: all 0.4s ease-in-out;
+    box-shadow: 0 8px 25px rgba(0, 0, 0, 0.15);
+    border: 1px solid #eee;
+}
+
+/* Show animation */
+.order-notification.show {
+    bottom: 30px;
+    opacity: 1;
+    transform: translateX(-50%) scale(1);
+    animation: slideUp 0.5s ease-out;
+}
+
+@keyframes slideUp {
+    from {
+        bottom: -150px;
+        opacity: 0;
+        transform: translateX(-50%) scale(0.95);
+    }
+
+    to {
+        bottom: 30px;
+        opacity: 1;
+        transform: translateX(-50%) scale(1);
+    }
+}

@@ -1,0 +1,49 @@
+<div id="sidebar" class="sidebar d-flex flex-column bg-white shadow">
+    <div class="d-flex flex-column align-items-center">
+        <!-- Profile Image -->
+        <img src="{{ url_for('static', filename='profile_pics/' + session['profile_pic']) }}" alt="Profile Image"
+            class="rounded-circle mb-2" height="80" width="80">
+
+        <!-- User Name -->
+        <h5 class="mb-0 text-dark fw-bold" style="font-size: 16px !important;">{{ session.get('username') }}</h5>
+        <!-- User Role -->
+        <small class="text-muted" style="font-size: 12px !important;">
+            {% if session['role'] == 'super_admin' %}
+            Admin
+            {% elif session['role'] == 'dispatcher' %}
+            Dispatcher
+            {% elif session['role'] == 'courier' %}
+            Delivery Agent
+            {% else %}
+            Customer
+            {% endif %}
+        </small>
+    </div>
+
+    <nav class="nav flex-column mt-4">
+        <a class="nav-link {% if active_page == 'home' or active_page == 'send_package'%}active bg-light{% else %}text-black{% endif %} rounded m-1"
+            href="{{ url_for('customer_dashboard') }}">
+            <i class="bi bi-house-door"></i> Home
+        </a>
+
+        <a class="nav-link {% if active_page == 'profile'%}active bg-light{% else %}text-black{% endif %} rounded m-1"
+            href="{{ url_for('customer.customer_profile') }}">
+            <i class="bi bi-person"></i> Profile
+        </a>
+
+        <a class="nav-link {% if active_page == 'history'%}active bg-light{% else %}text-black{% endif %} rounded m-1"
+            href="{{ url_for('customer.my_shipments') }}">
+            <i class="bi bi-clock-history"></i> History
+        </a>
+
+        <a class="nav-link {% if active_page == 'settings' %}active bg-light{% else %}text-black{% endif %} rounded m-1"
+            href="#">
+            <i class="bi bi-gear"></i> Settings
+        </a>
+
+        <a class="nav-link text-danger rounded m-1" href="{{ url_for('logout') }}"
+            onclick="return confirm('Are you sure you want to logout?');">
+            <i class="bi bi-door-open"></i> Logout
+        </a>
+    </nav>
+</div>

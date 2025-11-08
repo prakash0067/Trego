@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Earnings</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css" rel="stylesheet">
+
+    <!-- Font Awesome 6 Free CDN -->
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.6.0/css/all.min.css" rel="stylesheet">
+
+    <link rel="stylesheet" href="../../static/css/styles.css">
+    <style>
+
+    </style>
+</head>
+
+<body>
+    <!-- Sidebar -->
+    {% include 'courier/sidebar.html' %}
+    <!-- Main Content -->
+    <div class="content">
+        <!-- navbar  -->
+        {% include 'courier/navbar.html' %}
+
+        <!-- Overlay -->
+        <div id="sidebarOverlay" class="overlay"></div>
+        <div class="container py-2 py-md-3 py-lg-4">
+            <div class="container-fluid p-0 p-md-2">
+                <h4 class="fw-bold mb-3">My Earnings</h4>
+
+                <!-- Tab Navigation -->
+                <ul class="nav nav-tabs mb-4" id="earnings-tabs">
+                    <li class="nav-item">
+                        <a class="nav-link text-dark active" href="#" data-period="today">Today</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link text-dark" href="#" data-period="week">This Week</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link text-dark" href="#" data-period="month">This Month</a>
+                    </li>
+                </ul>
+
+                <!-- Container for dynamic stats cards -->
+                <div class="row g-3 mb-4" id="stats-container">
+                    {% include 'courier/_earnings_stats.html' %}
+                </div>
+
+                <!-- Container for dynamic transaction list -->
+                <div class="card border-0 shadow-sm">
+                    <div class="card-header bg-light border-0">
+                        <h5 class="card-title mb-0">Transaction History</h5>
+                    </div>
+                    <div class="list-group list-group-flush" id="transaction-list-container">
+                        {% include 'courier/_transaction_list.html' %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <script src="../../static/js/state_list.js"></script>
+    <script src="{{ url_for('static', filename='js/sidebar.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/agent_current_location.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/delivery_agent_status.js') }}"></script>
+    <script>
+        $(document).ready(function () {
+            $('#earnings-tabs .nav-link').on('click', function (event) {
+                event.preventDefault();
+
+                const selectedTab = $(this);
+                const period = selectedTab.data('period');
+
+                // Update active tab style
+                $('#earnings-tabs .nav-link').removeClass('active');
+                selectedTab.addClass('active');
+
+                // Show loading state
+                const statsContainer = $('#stats-container');
+                const listContainer = $('#transaction-list-container');
+                statsContainer.css('opacity', 0.5);
+                listContainer.css('opacity', 0.5);
+
+                // Perform AJAX request
+                $.ajax({
+                    url: "{{ url_for('delivery_agent.earnings_data') }}",
+                    type: 'GET',
+                    data: { period: period },
+                    success: function (response) {
+                        // Update content with HTML from server
+                        statsContainer.html(response.stats_html);
+                        listContainer.html(response.transactions_html);
+                    },
+                    error: function () {
+                        alert('Failed to load earnings data. Please try again.');
+                    },
+                    complete: function () {
+                        // Restore opacity after request is complete
+                        statsContainer.css('opacity', 1);
+                        listContainer.css('opacity', 1);
+                    }
+                });
+            });
+        });
+    </script>
+</body>
+
+</html>

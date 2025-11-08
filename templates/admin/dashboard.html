@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Dashboard</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css" rel="stylesheet">
+
+    <!-- Font Awesome 6 Free CDN -->
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.6.0/css/all.min.css" rel="stylesheet">
+
+    <link rel="stylesheet" href="../../static/css/styles.css">
+    <style>
+        .glass-card {
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 15px;
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            box-shadow: 0 4px 30px rgba(0, 0, 0, 0.1);
+            font-weight: bolder;
+        }
+
+        /* For phones only */
+        @media (max-width: 576px) {
+            .glass-card h6 {
+                font-size: 0.7rem;
+            }
+
+            .glass-card h3 {
+                font-size: 0.9rem;
+                font-weight: bold;
+            }
+
+            .glass-card p {
+                font-size: 0.70rem;
+            }
+
+            .glass-card i {
+                font-size: 1.2rem;
+            }
+
+            .glass-card {
+                font-size: 12px;
+            }
+
+            .glass-card {
+                display: flex;
+                flex-direction: column;
+                justify-content: center;
+                align-items: center;
+                text-align: center;
+                padding: 10px !important;
+            }
+
+            .recent-order-card {
+                min-height: 0px !important;
+                max-height: 300px !important;
+                overflow: auto;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <!-- Sidebar -->
+    {% include 'admin/sidebar.html' %}
+
+    <!-- Main Content -->
+    <div class="content">
+
+        <!-- navbar  -->
+        {% include 'admin/navbar.html' %}
+
+        <div class="container p-4">
+            <!-- Overlay -->
+            <div id="sidebarOverlay" class="overlay"></div>
+            <!-- Dashboard Cards -->
+
+            <!-- Stats Cards -->
+            <!-- Dashboard Cards -->
+            <div class="row g-4">
+                <!-- Total Customers -->
+                <div class="col-md-3 col-6">
+                    <a href="{{ url_for('admin.customers') }}" class="text-decoration-none text-dark">
+                        <div class="card glass-card with-strip text-center p-3 h-100">
+                            <i class="fas fa-users fa-2x mb-2 text-primary"></i>
+                            <h6 class="fw-bold">Total Customers</h6>
+                            <h3>{{ total_customers }}</h3>
+                        </div>
+                    </a>
+                </div>
+
+                <!-- Total Orders -->
+                <div class="col-md-3 col-6">
+                    <div class="card glass-card with-strip text-center p-3">
+                        <i class="fas fa-shopping-cart fa-2x mb-2 text-success"></i>
+                        <h6 class="fw-bold">Total Orders</h6>
+                        <h3>{{ total_orders }}</h3>
+                    </div>
+                </div>
+
+                <!-- Current Month Orders -->
+                <div class="col-md-3 col-6">
+                    <div class="card glass-card with-strip text-center p-3">
+                        <i class="fas fa-calendar-alt fa-2x mb-2 text-warning"></i>
+                        <h6 class="fw-bold">Current Month Orders</h6>
+                        <h3>{{ total_orders_month }}</h3>
+                    </div>
+                </div>
+
+                <!-- Total Dispatchers -->
+                <div class="col-md-3 col-6">
+                    <div class="card glass-card with-strip text-center p-3">
+                        <i class="fas fa-user-tie fa-2x mb-2 text-info"></i>
+                        <h6 class="fw-bold">Total Dispatchers</h6>
+                        <h3>{{ total_dispatchers }}</h3>
+                    </div>
+                </div>
+
+                <!-- Total Couriers -->
+                <div class="col-md-3 col-6">
+                    <div class="card glass-card with-strip text-center p-3">
+                        <i class="fas fa-truck fa-2x mb-2 text-danger"></i>
+                        <h6 class="fw-bold">Total Couriers</h6>
+                        <h3>{{ total_couriers }}</h3>
+                    </div>
+                </div>
+
+                <!-- Current Month Revenue -->
+                <div class="col-md-3 col-6">
+                    <div class="card glass-card with-strip text-center p-3">
+                        <i class="fas fa-money-bill-wave fa-2x mb-2 text-success"></i>
+                        <h6 class="fw-bold">Current Month Revenue</h6>
+                        <h3>{{ revenue }}</h3>
+                    </div>
+                </div>
+
+                <!-- Delivered Orders -->
+                <div class="col-md-3 col-6">
+                    <div class="card glass-card with-strip text-center p-3">
+                        <i class="fas fa-check-circle fa-2x mb-2 text-primary"></i>
+                        <h6 class="fw-bold">Delivered Orders</h6>
+                        <h3>{{ delivered }}</h3>
+                    </div>
+                </div>
+
+                <!-- Pending Orders -->
+                <div class="col-md-3 col-6">
+                    <div class="card glass-card with-strip text-center p-3">
+                        <i class="fas fa-hourglass-half fa-2x mb-2 text-warning"></i>
+                        <h6 class="fw-bold">Pending Orders</h6>
+                        <h3>{{ pending }}</h3>
+                    </div>
+                </div>
+            </div>
+
+            <div class="row">
+                <div class="col-12 col-md-7">
+                    <!-- Recent Orders -->
+                    <div class="mt-4 card border-0 p-3 shadow-lg recent-order-card" style="min-height: 370px;">
+                        <h6 class="card-title bolder fw-bold">Recent Orders</h6>
+                        <div class="orders-list">
+                            {% for order in recent_orders %}
+                            <a href="{{ url_for('admin.order_history', tracking_id=order.tracking_id) }}"
+                                class="text-decoration-none text-dark">
+                                <div class="card mb-2 shadow-md glass-card">
+                                    <div class="card-body d-flex justify-content-between align-items-center py-2">
+                                        <div class="d-flex align-items-center">
+                                            <img src="{{ url_for('static', filename='images/' ~ (
+                            'delivered.gif' if order.status == 'Delivered' 
+                            else 'pickup.gif' if order.status == 'Pending' 
+                            else 'delivery.gif' if order.status == 'In Transit' 
+                            else 'cancelled.gif' if order.status == 'Cancelled' 
+                            else 'delivered.gif'
+                            )) }}" class="rounded-circle me-2" width="50" height="50">
+
+                                            <div>
+                                                <h6 class="mb-0">#{{ order.tracking_id }}</h6>
+                                                <small class="text-muted">
+                                                    Created: {{ order.created_at.strftime('%A - %d %B, %Y') }}
+                                                    <br>Due: {{ order.due_date.strftime('%A - %d %B, %Y') if
+                                                    order.due_date else
+                                                    'N/A' }}
+                                                </small>
+                                            </div>
+                                        </div>
+                                        <div class="mt-2 mt-md-0">
+                                            <div class="me-3 fw-bold">₹ {{ order.amount if order.amount is not none else
+                                                '--'
+                                                }}</div>
+                                            {% if order.status == "Delivered" %}
+                                            <div class="badge bg-success">Delivered</div>
+                                            {% elif order.status == "Pending" %}
+                                            <div class="badge bg-warning text-dark">Pending</div>
+                                            {% elif order.status == "In Transit" %}
+                                            <div class="badge bg-info text-dark">In Transit</div>
+                                            {% else %}
+                                            <div class="badge bg-secondary">{{ order.status }}</div>
+                                            {% endif %}
+                                        </div>
+                                    </div>
+                                </div>
+                            </a>
+                            {% endfor %}
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-12 col-md-5">
+                    <div class="mt-4 card glass-card p-3 shadow-lg">
+                        <h6 class="fw-bold mb-3">User Distribution</h6>
+
+                        <div style="position: relative; height: 300px; width: 100%;">
+                            <canvas id="userCountChart"></canvas>
+                        </div>
+
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <script src="{{ url_for('static', filename='js/sidebar.js') }}"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <script>
+        document.addEventListener("DOMContentLoaded", function () {
+            const ctx = document.getElementById("userCountChart").getContext("2d");
+
+            // Get the user count data from Flask
+            const userCounts = JSON.parse('{{ user_counts_data | tojson | safe }}');
+
+            const userCountChart = new Chart(ctx, {
+                type: 'doughnut', // Set the chart type to doughnut
+                data: {
+                    labels: [
+                        'Customers',
+                        'Delivery Agents',
+                        'Dispatchers'
+                    ],
+                    datasets: [{
+                        label: 'User Count',
+                        data: userCounts,
+                        backgroundColor: [
+                            'rgba(54, 162, 235, 0.8)',  // Blue
+                            'rgba(255, 159, 64, 0.8)', // Orange
+                            'rgba(75, 192, 192, 0.8)'   // Teal
+                        ],
+                        borderColor: [
+                            'rgba(54, 162, 235, 1)',
+                            'rgba(255, 159, 64, 1)',
+                            'rgba(75, 192, 192, 1)'
+                        ],
+                        borderWidth: 1,
+                        hoverOffset: 4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false, // Allows chart to fit custom height
+                    plugins: {
+                        legend: {
+                            position: 'bottom', // Display labels at the bottom
+                            labels: {
+                                padding: 20, // Add some space around legend items
+                                font: {
+                                    size: 14
+                                }
+                            }
+                        },
+                        tooltip: {
+                            callbacks: {
+                                label: function (context) {
+                                    let label = context.label || '';
+                                    if (label) {
+                                        label += ': ';
+                                    }
+                                    if (context.raw !== null) {
+                                        label += context.raw;
+                                    }
+                                    return label;
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        });
+    </script>
+</body>
+
+</html>

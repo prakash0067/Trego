@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Add Dispatcher Agent</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.6.0/css/all.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="../../static/css/styles.css">
+</head>
+
+<body>
+    <!-- Sidebar -->
+    {% include 'dispatcher/sidebar.html' %}
+    <div class="content">
+        <!-- Navbar -->
+        {% include 'dispatcher/navbar.html' %}
+
+        <div class="container p-4">
+            <!-- Overlay -->
+            <div id="sidebarOverlay" class="overlay"></div>
+            <div class="container py-2 py-md-3 py-lg-4">
+                <div class="row">
+                    <div class="col-12 col-lg-8">
+                        <div class="card p-4 shadow border-0">
+                            <!-- Add Dispatcher Form -->
+                            <form method="POST" id="dispatcherForm">
+                                <!-- Flash messages -->
+                                {% with messages = get_flashed_messages(with_categories=true) %}
+                                {% if messages %}
+                                <div class="mt-3">
+                                    {% for category, message in messages %}
+                                    {% if "error" in category %}
+                                    <div class="alert alert-danger alert-dismissible fade show" role="alert">
+                                        {% elif "success" in category %}
+                                        <div class="alert alert-success alert-dismissible fade show" role="alert">
+                                            {% else %}
+                                            <div class="alert alert-info alert-dismissible fade show" role="alert">
+                                                {% endif %}
+                                                {{ message }}
+                                                <button type="button" class="btn-close" data-bs-dismiss="alert"
+                                                    aria-label="Close"></button>
+                                            </div>
+                                            {% endfor %}
+                                        </div>
+                                        {% endif %}
+                                        {% endwith %}
+                                        <h5 class="fw-bold mb-3">Dispatcher Agent Details</h5>
+                                        <div class="mb-3">
+                                            <label for="name" class="form-label">Full Name *</label>
+                                            <input type="text" class="form-control" name="name" id="name"
+                                                placeholder="Enter full name">
+                                        </div>
+
+                                        <div class="mb-3">
+                                            <label for="email" class="form-label">Email *</label>
+                                            <input type="email" class="form-control" name="email" id="email"
+                                                placeholder="Enter email">
+                                        </div>
+
+                                        <div class="mb-3">
+                                            <label for="phone" class="form-label">Phone *</label>
+                                            <input type="text" class="form-control" name="phone" id="phone"
+                                                placeholder="Enter phone number">
+                                        </div>
+
+                                        <div class="mb-3">
+                                            <label for="state" class="form-label">State</label>
+                                            <select class="form-select" name="state" id="state">
+                                                <option value="default">Select State</option>
+                                            </select>
+                                        </div>
+
+
+                                        <div class="mb-3">
+                                            <label for="city" class="form-label">City</label>
+                                            <select class="form-select" id="city" name="city">
+                                                <option value="default">Select City</option>
+                                            </select>
+                                        </div>
+
+                                        <div class="mb-3">
+                                            <label for="pincode" class="form-label">Pincode</label>
+                                            <input type="text" class="form-control" name="pincode" id="pincode"
+                                                placeholder="Enter pincode">
+                                        </div>
+
+                                        <button type="submit" class="btn btn-primary">Add Dispatcher</button>
+                                        <a href="{{ url_for('dispatcher.delivery_agent') }}" class="btn btn-secondary">
+                                            <i class="bi bi-arrow-left"></i> Cancel
+                                        </a>
+                                    </div>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- JS -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="../../static/js/state_list.js"></script>
+    <script src="{{ url_for('static', filename='js/sidebar.js') }}"></script>
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <script>
+        populateStatesAgents('state','city');
+    </script>
+    <script>
+        $(document).ready(function () {
+            $("#dispatcherForm").on("submit", function (e) {
+                let valid = true;
+                let name = $("#name").val().trim();
+                let email = $("#email").val().trim();
+                let phone = $("#phone").val().trim();
+                let state = $("#state").val().trim();
+                let city = $("#city").val().trim();
+                let pincode = $("#pincode").val().trim();
+
+                // Clear previous error borders
+                $("input").removeClass("is-invalid");
+
+                // Name validation
+                if (name === "") {
+                    valid = false;
+                    $("#name").addClass("is-invalid").after('<div class="invalid-feedback">Name is required.</div>');
+                }
+
+                // Email validation
+                const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+                if (email === "" || !emailPattern.test(email)) {
+                    valid = false;
+                    $("#email").addClass("is-invalid").after('<div class="invalid-feedback">Valid email is required.</div>');
+                }
+
+                // Phone validation
+                const phonePattern = /^[0-9]{10}$/;
+                if (phone === "" || !phonePattern.test(phone)) {
+                    valid = false;
+                    $("#phone").addClass("is-invalid").after('<div class="invalid-feedback">Valid 10-digit phone is required.</div>');
+                }
+
+                if (state == "default") {
+                    valid = false;
+                    $("#state").addClass("is-invalid").after('<div class="invalid-feedback">Select valid state name.</div>');
+                }
+
+                if (city == "default") {
+                    valid = false;
+                    $("#city").addClass("is-invalid").after('<div class="invalid-feedback">Select valid city name.</div>');
+                }
+
+                // Pincode validation (optional)
+                if (!/^[0-9]{6}$/.test(pincode)) {
+                    valid = false;
+                    $("#pincode").addClass("is-invalid").after('<div class="invalid-feedback">Pincode must be 6 digits.</div>');
+                }
+
+                if (!valid) {
+                    e.preventDefault(); // Prevent form submission if invalid
+                }
+            });
+
+            // Remove error on focus
+            $("input, select").on("focus", function () {
+                $(this).removeClass("is-invalid");
+                $(this).next(".invalid-feedback").remove();
+            });
+        });
+    </script>
+</body>
+
+</html>

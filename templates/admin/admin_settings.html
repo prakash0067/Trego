@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Settings</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.6.0/css/all.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="../../static/css/styles.css">
+    <style>
+        @media (max-width: 576px) {
+            .nav-tabs .nav-link {
+                font-size: 12px;
+                white-space: nowrap;
+                overflow: hidden;
+                text-overflow: ellipsis;
+                display: block;
+                max-width: 80px;
+                padding-left: 8px;
+                padding-right: 8px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <!-- Sidebar -->
+    {% include 'admin/sidebar.html' %}
+    <div class="content">
+        <!-- Navbar -->
+        {% include 'admin/navbar.html' %}
+
+        <div class="container p-4">
+            <div id="sidebarOverlay" class="overlay"></div>
+
+            <h4 class="mb-4 fw-bold">System Pricing Settings</h4>
+
+            <div id="alertBox" class="alert d-none mt-3"></div>
+
+            <!-- Tabs -->
+            <ul class="nav nav-tabs" id="settingsTabs" role="tablist">
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link text-black active" id="general-tab" data-bs-toggle="tab"
+                        data-bs-target="#general" type="button" role="tab"><i class="bi bi-cash-coin me-1"></i> General
+                        Pricing</button>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link text-black" id="commission-tab" data-bs-toggle="tab"
+                        data-bs-target="#commission" type="button" role="tab"><i class="bi bi-percent me-1"></i>
+                        Commission Rules</button>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link text-black" id="extra-tab" data-bs-toggle="tab" data-bs-target="#extra"
+                        type="button" role="tab"><i class="bi bi-box-seam me-1"></i> Extra Charges</button>
+                </li>
+                <li class="nav-item" role="presentation">
+                    <button class="nav-link text-black" id="tax-tab" data-bs-toggle="tab" data-bs-target="#tax"
+                        type="button" role="tab"><i class="bi bi-receipt me-1"></i> Tax Settings</button>
+                </li>
+            </ul>
+
+            <!-- Tab Content -->
+            <div class="tab-content mt-4" id="settingsTabsContent">
+                <!-- General Pricing -->
+                <div class="tab-pane fade show active" id="general" role="tabpanel">
+                    <div class="card shadow-sm border-0">
+                        <div class="card-body col-12 col-md-6 col-12 col-md-6">
+                            <form method="POST" autocomplete="off" id="generalForm" data-url="{{ url_for('admin.update_general') }}">
+                                <div class="mb-3">
+                                    <label for="base_fare" class="form-label">Base Fare (₹)</label>
+                                    <input type="number" step="0.01" class="form-control" id="base_fare"
+                                        name="base_fare" value="{{ settings.base_fare }}">
+                                </div>
+                                <div class="mb-3">
+                                    <label for="per_km_price" class="form-label">Per KM Price (₹)</label>
+                                    <input type="number" step="0.01" class="form-control" id="per_km_price"
+                                        name="per_km_price" value="{{ settings.per_km_price }}">
+                                </div>
+                                <div class="mb-3">
+                                    <label for="per_kg_price" class="form-label">Per KG Price (₹)</label>
+                                    <input type="number" step="0.01" class="form-control" id="per_kg_price"
+                                        name="per_kg_price" value="{{ settings.per_kg_price }}">
+                                </div>
+
+                                <div class="mb-3">
+                                    <label for="" class="form-label">Delivery Agent Base Commission (₹)</label>
+                                    <input type="number" step="1" class="form-control" id="delivery_agent_com"
+                                        name="delivery_agent_com" value="{{ settings.delivery_agent_base_commission }}">
+                                </div>
+                                <div class="mb-3">
+                                    <label for="" class="form-label">Dispatcher Base Commission (₹)</label>
+                                    <input type="number" step="1" class="form-control" id="dispatcher_agent_com"
+                                        name="dispatcher_agent_com" value="{{ settings.dispatcher_base_commission }}">
+                                </div>
+
+                                <div class="d-flex">
+                                    <button type="submit" class="btn btn-primary">Update</button>
+                                    <button type="reset" class="btn btn-outline-secondary mx-3">Reset</button>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Commission Rules -->
+                <div class="tab-pane fade" id="commission" role="tabpanel">
+                    <div class="card shadow-sm border-0">
+                        <div class="card-body col-12 col-md-6 col-12 col-md-6">
+                            <form method="POST" autocomplete="off" id="commissionForm" data-url="{{ url_for('admin.update_commission') }}">
+                                <div class="mb-3">
+                                    <label for="agent_commission" class="form-label">Delivery Agent Commission
+                                        (%)</label>
+                                    <input type="number" step="0.01" class="form-control" id="agent_commission"
+                                        name="agent_commission"
+                                        value="{{ settings.delivery_agent_commission_percent }}">
+                                </div>
+                                <div class="mb-3">
+                                    <label for="dispatcher_commission" class="form-label">Dispatcher Commission
+                                        (%)</label>
+                                    <input type="number" step="0.01" class="form-control" id="dispatcher_commission"
+                                        name="dispatcher_commission"
+                                        value="{{ settings.dispatcher_commission_percent }}">
+                                </div>
+                                <div class="d-flex">
+                                    <button type="submit" class="btn btn-primary">Update</button>
+                                    <button type="reset" class="btn btn-outline-secondary mx-3">Reset</button>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Extra Charges -->
+                <div class="tab-pane fade" id="extra" role="tabpanel">
+                    <div class="card shadow-sm border-0">
+                        <div class="card-body col-12 col-md-6 col-12 col-md-6">
+                            <form method="POST" autocomplete="off" id="extraForm" data-url="{{ url_for('admin.update_extra') }}">
+                                <div class="mb-3">
+                                    <label for="fragile_fee" class="form-label">Fragile Goods Fee (₹)</label>
+                                    <input type="number" step="0.01" class="form-control" id="fragile_fee"
+                                        name="fragile_fee" value="{{ settings.fragile_goods_fee }}">
+                                </div>
+                                <div class="mb-3">
+                                    <label for="cod_fee" class="form-label">Cash on Delivery Fee (₹)</label>
+                                    <input type="number" step="0.01" class="form-control" id="cod_fee" name="cod_fee"
+                                        value="{{ settings.cod_fee }}">
+                                </div>
+                                <div class="d-flex">
+                                    <button type="submit" class="btn btn-primary">Update</button>
+                                    <button type="reset" class="btn btn-outline-secondary mx-3">Reset</button>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Tax Settings -->
+                <div class="tab-pane fade" id="tax" role="tabpanel">
+                    <div class="card shadow-sm border-0">
+                        <div class="card-body col-12 col-md-6">
+                            <form method="POST" autocomplete="off" id="taxForm" data-url="{{ url_for('admin.update_tax') }}">
+                                <div class="mb-3">
+                                    <label for="tax_percent" class="form-label">Tax (%)</label>
+                                    <input type="number" step="0.01" class="form-control" id="tax_percent"
+                                        name="tax_percent" value="{{ settings.tax_percent }}">
+                                </div>
+                                <div class="d-flex">
+                                    <button type="submit" class="btn btn-primary">Update</button>
+                                    <button type="reset" class="btn btn-outline-secondary mx-3">Reset</button>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- JS -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="../../static/js/state_city.js"></script>
+    <script src="{{ url_for('static', filename='js/sidebar.js') }}"></script>
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <script>
+        $(document).ready(function () {
+            function showAlert(message, type = "success") {
+                $("#alertBox")
+                    .removeClass("d-none alert-success alert-danger")
+                    .addClass("alert-" + type)
+                    .text(message)
+                    .fadeIn()
+                    .delay(2500)
+                    .fadeOut();
+            }
+
+            $("form").on("submit", function (e) {
+                e.preventDefault();
+
+                let form = $(this);
+                let url = form.data("url");
+                let formData = form.serialize();
+
+                // Basic validation example
+                let valid = true;
+                form.find("input[type=number]").each(function () {
+                    let val = parseFloat($(this).val());
+                    if (isNaN(val) || val < 0) {
+                        valid = false;
+                        $(this).addClass("is-invalid");
+                    } else {
+                        $(this).removeClass("is-invalid");
+                    }
+                });
+
+                if (!valid) {
+                    showAlert("Please fix invalid inputs.", "danger");
+                    return;
+                }
+
+                // AJAX request
+                $.post(url, formData, function (response) {
+                    if (response.success) {
+                        showAlert(response.message, "success");
+                    } else {
+                        showAlert(response.message, "danger");
+                    }
+                }, "json");
+            });
+
+        });
+    </script>
+
+</body>
+
+</html>

@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Profile</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css" rel="stylesheet">
+
+    <!-- Font Awesome 6 Free CDN -->
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.6.0/css/all.min.css" rel="stylesheet">
+
+    <link rel="stylesheet" href="../../static/css/styles.css">
+    <style>
+        @media (max-width: 768px) {
+            .notification-message, .notification-time {
+                font-size: 14px !important;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <!-- Sidebar -->
+    {% include 'customer/sidebar.html' %}
+    <!-- Main Content -->
+    <div class="content">
+        <!-- navbar  -->
+        {% include 'customer/navbar.html' %}
+
+        <!-- Overlay -->
+        <div id="sidebarOverlay" class="overlay"></div>
+        <div class="container py-2 py-md-3 py-lg-4">
+            <div class="container-fluid p-0">
+
+                <div class="d-flex justify-content-between align-items-center">
+                    <h4 class="fw-bold mb-1 notification-title">Notifications</h4>
+                    <div>
+                        <button type="button" class="btn btn-outline-primary" id="clearAllNotifications">Clear
+                            All</button>
+                    </div>
+                </div>
+
+                <div class="" id="notification-list-container">
+                    <div class="">
+                        {% for notification in notifications %}
+                        <div
+                            class="card border-0 shadow-sm mt-2 p-3 {% if not notification.is_read %} active-notification-list {% endif %}">
+                            <div class="me-3 d-flex">
+                                {% if notification.notification_type == 'OTP' %}
+                                <i class="fas fa-key fa-2x text-warning d-flex align-items-center"></i>
+                                {% elif notification.notification_type == 'ASSIGNMENT' %}
+                                <i class="fas fa-box fa-2x text-primary d-flex align-items-center"></i>
+                                {% else %}
+                                <i class="fas fa-info-circle fa-2x text-secondary d-flex align-items-center"></i>
+                                {% endif %}
+
+                                <div class="flex-grow-1 ms-3">
+                                    <p class="mb-1 notification-message">{{ notification.message }}</p>
+                                    <small class="text-muted notification-time">{{ notification.created_at.strftime('%d %b %Y, %I:%M %p')
+                                        }}</small>
+                                </div>
+                            </div>
+                        </div>
+                        {% else %}
+                        <div class="text-center text-muted p-5 card border-0">
+                            <i class="fas fa-bell-slash fa-3x mb-3"></i>
+                            <h5>No Notifications Here</h5>
+                            <p>You're all caught up!</p>
+                        </div>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="../../static/js/state_list.js"></script>
+    <script src="{{ url_for('static', filename='js/sidebar.js') }}"></script>
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <script src="{{ url_for('static', filename='js/customer_notification.js') }}"></script>
+
+    <script>
+        $(document).ready(function () {
+            $('#clearAllNotifications').on('click', function () {
+
+                // Use a confirmation dialog to prevent accidental deletion
+                if (!confirm('Are you sure you want to clear all notifications? This cannot be undone.')) {
+                    return; // Stop if the user clicks "Cancel"
+                }
+
+                $.ajax({
+                    url: "{{ url_for('customer.clear_all_notifications') }}",
+                    type: 'POST',
+                    success: function (response) {
+                        if (response.success) {
+                            const listContainer = $('#notification-list-container');
+
+                            // 1. Animate the list fading out
+                            listContainer.fadeOut(400, function () {
+                                // 2. After it fades out, replace its content with the "empty" message
+                                const emptyStateHtml = `
+                            <div class="list-group list-group-flush">
+                                <div class="list-group-item text-center text-muted p-5">
+                                    <i class="fas fa-bell-slash fa-3x mb-3"></i>
+                                    <h5>No Notifications Here</h5>
+                                    <p>You're all caught up!</p>
+                                </div>
+                            </div>`;
+
+                                // 3. Fade the container back in with the new content
+                                $(this).html(emptyStateHtml).fadeIn(400);
+                            });
+
+                            // 4. Hide the notification badge in the navbar
+                            $('#notification-count').hide().text('0');
+
+                        } else {
+                            alert('Error: ' + response.message);
+                        }
+                    },
+                    error: function () {
+                        alert('A server error occurred. Please try again.');
+                    }
+                });
+            });
+        });
+    </script>
+</body>
+
+</html>

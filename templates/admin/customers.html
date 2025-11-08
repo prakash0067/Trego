@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Customers</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css" rel="stylesheet">
+
+    <!-- Font Awesome 6 Free CDN -->
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.6.0/css/all.min.css" rel="stylesheet">
+
+    <link rel="stylesheet" href="../../static/css/styles.css">
+    <style>
+        @media (max-width: 576px) {
+            .user-list-container {
+                padding: 0px;
+            }
+
+            .user-profile-image {
+                width: 40px;
+                height: 40px;
+                margin-right: 4px !important;
+            }
+
+            .user-profile-name {
+                font-size: 13px;
+                font-weight: bold;   
+                margin-bottom: 0rem !important;     
+            }
+
+            .user-profile-email {
+                font-size: 12px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <!-- Sidebar -->
+    {% include 'admin/sidebar.html' %}
+    <!-- Main Content -->
+    <div class="content">
+        <!-- navbar  -->
+        {% include 'admin/navbar.html' %}
+
+        <div class="container p-4">
+            <!-- Overlay -->
+            <div id="sidebarOverlay" class="overlay"></div>
+
+            <div class="container p-0">
+                <div class="d-md-flex justify-content-between align-items-center mb-2">
+                    <div>
+                        <h4 class="fw-bold mb-0">Customers</h4>
+                        <p class="text-muted">All your customer details will be listed below.</p>
+                    </div>
+
+                    <div>
+                        <div class="card border-0 shadow-sm">
+                            <div class="card-body p-2">
+                                <div class="d-flex justify-content-between align-items-center">
+                                    <form class="w-100" id="searchForm">
+                                        <div class="input-group">
+                                            <span class="input-group-text bg-light border-0"><i
+                                                    class="fas fa-search"></i></span>
+                                            <input type="text" name="search" class="form-control border-0 bg-light"
+                                                id="searchInput" placeholder="Search by name, email, or phone...">
+                                        </div>
+                                    </form>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="info-message" class="mx-2"></div>
+
+                <div class="mt-2">
+                    <!-- Customer List -->
+                    <div class="container user-list-container p-0" id="customer-list-container">
+                        {% for customer in customer_list %}
+                        <div class="card mb-2 shadow-sm p-2 d-flex border-0">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <!-- Left: profile pic + name/email -->
+                                <div class="d-flex align-items-center">
+                                    <img src="{{ url_for('static', filename='profile_pics/' ~ customer.profile_pic) }}"
+                                        class="rounded-circle me-3 user-profile-image" width="60" height="60">
+                                    <div>
+                                        <h6 class="mb-1 user-profile-name">{{ customer.name }}</h6>
+                                        <small class="text-muted user-profile-email">{{ customer.email }}</small>
+                                    </div>
+                                </div>
+
+                                <!-- Right: delete button -->
+                                <div class="d-flex">
+                                    <button type="button" class="btn btn-outline-success btn-sm"
+                                        onclick="openCustomerDetails('{{ customer.id }}')">
+                                        <i class="bi bi-arrow-right-circle-fill"></i>
+                                    </button>
+
+                                    <div id="customer-{{ loop.index }}" class="mx-1">
+                                        {% if customer.active_status == 0 %}
+                                        <button type="button" class="btn btn-outline-danger btn-sm mx-2"
+                                            onclick="updateStatus('{{ loop.index }}', '{{ customer.id }}', 0)">
+                                            <i class="bi bi-x-circle"></i> <!-- pending -->
+                                        </button>
+                                        {% elif customer.active_status == 1 %}
+                                        <button type="button" class="btn btn-outline-success btn-sm mx-2"
+                                            onclick="updateStatus('{{ loop.index }}', '{{ customer.id }}', 1)">
+                                            <i class="bi bi-check-circle"></i> <!-- active -->
+                                        </button>
+                                        {% elif customer.active_status == 2 %}
+                                        <button type="button" class="btn btn-outline-danger btn-sm mx-2"
+                                            onclick="updateWarning()">
+                                            <i class="bi bi-x-lg"></i>
+                                        </button>
+                                        {% endif %}
+                                    </div>
+
+                                    <form method="POST" action="" onsubmit="return confirmDelete();">
+                                        <button type="submit" class="btn btn-outline-danger btn-sm">
+                                            <i class="bi bi-trash"></i>
+                                        </button>
+                                    </form>
+                                </div>
+                            </div>
+                        </div>
+
+                        {% else %}
+                        <p class="text-center text-muted">No dispatchers found.</p>
+                        {% endfor %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <script src="{{ url_for('static', filename='js/sidebar.js') }}"></script>
+    <script>
+        $(document).ready(function () {
+            let searchTimeout;
+            const listContainer = $('#customer-list-container');
+            const searchInput = $('#searchInput');
+
+            function performSearch() {
+                const searchQuery = searchInput.val();
+
+                // Show a subtle loading indicator
+                listContainer.css('opacity', 0.5);
+
+                $.ajax({
+                    url: "{{ url_for('admin.customers_search') }}",
+                    method: 'GET',
+                    data: {
+                        search: searchQuery
+                    },
+                    success: function (responseHtml) {
+                        // Replace the content of the list with the new filtered HTML
+                        listContainer.html(responseHtml);
+                        listContainer.css('opacity', 1); // Restore opacity
+                    },
+                    error: function () {
+                        listContainer.html('<p class="text-center text-danger">An error occurred.</p>');
+                        listContainer.css('opacity', 1);
+                    }
+                });
+            }
+
+            // Listen for when the user types in the search box
+            searchInput.on('keyup', function () {
+                clearTimeout(searchTimeout); // Reset the timer
+                // Set a new timer to perform the search after 300ms of no typing
+                searchTimeout = setTimeout(performSearch, 300);
+            });
+        });
+
+        function updateWarning() {
+            // Create the alert element using jQuery
+            const alertElement = $(
+                '<div class="alert alert-danger alert-dismissible fade show" role="alert">' +
+                '    Profile needs to be updated...!' +
+                '    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>' +
+                '</div>'
+            );
+
+            // Append the new alert to your info-message container
+            $("#info-message").html(alertElement);
+
+            // Set a timer to close the alert after 3 seconds
+            setTimeout(function () {
+                // Get the Bootstrap Alert instance and call the close method
+                const bsAlert = new bootstrap.Alert(alertElement[0]);
+                bsAlert.close();
+            }, 3000); // 3000 milliseconds = 3 seconds
+        }
+
+        function confirmDelete() {
+            return confirm("Are you sure you want to delete this dispatcher?");
+        }
+
+
+        function updateStatus(loopIndex, customerId, currentState) {
+            let newState = currentState === 1 ? 0 : 1;  // toggle state
+
+            $.ajax({
+                url: "/admin/update_customer_status",
+                type: "POST",
+                contentType: "application/json",
+                data: JSON.stringify({
+                    customer_id: customerId,
+                    status: newState
+                }),
+                success: function (response) {
+                    // Select the container div
+                    let container = $("#customer-" + loopIndex);
+
+                    // Build new button depending on updated state
+                    let newButton = "";
+                    if (newState === 1) {
+                        newButton = `
+                    <button type="button" class="btn btn-outline-success btn-sm mx-2"
+                        onclick="updateStatus('${loopIndex}', '${customerId}', 1)">
+                        <i class="bi bi-check-circle"></i>
+                    </button>`;
+                    } else {
+                        newButton = `
+                    <button type="button" class="btn btn-outline-danger btn-sm mx-2"
+                        onclick="updateStatus('${loopIndex}', '${customerId}', 0)">
+                        <i class="bi bi-x-circle"></i>
+                    </button>`;
+                    }
+
+                    // Replace the content of the container
+                    container.html(newButton);
+                },
+                error: function (xhr) {
+                    if (xhr.responseJSON && xhr.responseJSON.message) {
+                        alert(xhr.responseJSON.message);
+                    } else {
+                        alert("Failed to update status. Try again!");
+                    }
+                }
+
+            });
+        }
+    </script>
+
+    <script>
+        function openCustomerDetails(customerId) {
+            window.location.href = `/admin/customer_details/${customerId}`;
+        }
+    </script>
+</body>
+
+</html>

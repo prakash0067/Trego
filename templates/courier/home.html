@@ -1,0 +1,502 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Delivery Agent</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css" rel="stylesheet">
+
+    <!-- Font Awesome 6 Free CDN -->
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.6.0/css/all.min.css" rel="stylesheet">
+
+    <link rel="stylesheet" href="../../static/css/styles.css">
+    <link rel="stylesheet" href="../../static/css/notification-styles.css">
+
+    <!-- Leaflet JS & CSS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+    <style>
+        .card.with-strip {
+            position: relative;
+            overflow: hidden;
+        }
+
+        .card.with-strip::before {
+            content: "";
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 6px;
+            /* strip thickness */
+            height: 100%;
+            background: #0d6efd;
+            /* Bootstrap blue */
+            border-top-left-radius: 0.75rem;
+            /* match your card radius */
+            border-bottom-left-radius: 0.75rem;
+        }
+
+        .order-details {
+            font-size: 0.95rem;
+            color: #333;
+        }
+
+        .order-details strong {
+            color: #111;
+        }
+
+        .btn {
+            border-radius: 12px;
+            font-weight: 600;
+            padding: 10px 0;
+        }
+
+        .glass-card .card-body {
+            flex-direction: unset;
+            /* stack content vertically */
+            align-items: flex-start;
+            /* align left */
+            text-align: left;
+        }
+
+        .orders-list {
+            overflow: auto;
+            height: 19rem;
+        }
+    </style>
+</head>
+
+<body>
+    {% include 'courier/notification.html' %}
+    <!-- Sidebar -->
+    {% include 'courier/sidebar.html' %}
+
+    <!-- Main Content -->
+    <div class="content">
+
+        <!-- navbar  -->
+        {% include 'courier/navbar.html' %}
+
+        <div id="sidebarOverlay" class="overlay"></div>
+        <div class="container p-4">
+            <div class="row g-4">
+                <!-- Left: Stats Cards -->
+                <div class="col-12 col-lg-6">
+                    <div class="row g-4">
+                        <!-- Total Customers -->
+                        <div class="col-6 col-md-6">
+                            <div class="card glass-card with-strip text-center p-3 border-0 shadow">
+                                <i class="fa-solid fa-boxes-stacked fa-2x mb-2 text-primary"></i>
+                                <h6 class="fw-bold">Delivered Today</h6>
+                                <h3>{{ todays_orders or '0' }}</h3>
+                            </div>
+                        </div>
+
+                        <!-- Total Orders -->
+                        <div class="col-6 col-md-6">
+                            <div class="card glass-card with-strip text-center p-3 border-0 shadow">
+                                <i class="fa-solid fa-money-bill-transfer fa-2x mb-2 text-success"></i>
+                                <h6 class="fw-bold">Daily Earnings</h6>
+                                <h3>₹ {{ todays_earnings or '0' }}</h3>
+                            </div>
+                        </div>
+
+                        <!-- Current Month Orders -->
+                        <div class="col-6 col-md-6">
+                            <div class="card glass-card with-strip text-center p-3 border-0 shadow">
+                                <i class="fas fa-calendar-alt fa-2x mb-2 text-warning"></i>
+                                <h6 class="fw-bold">Monthly Orders</h6>
+                                <h3>{{ monthly_orders or '0' }}</h3>
+                            </div>
+                        </div>
+
+                        <!-- Total Dispatchers -->
+                        <div class="col-6 col-md-6">
+                            <div class="card glass-card with-strip text-center p-3 border-0 shadow">
+                                <i class="fa-solid fa-wallet fa-2x mb-2 text-info"></i>
+                                <h6 class="fw-bold">Monthly Earnings</h6>
+                                <h3>₹ {{ monthly_earnings or '0' }}</h3>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-12">
+                            <!-- Active Orders -->
+                            <div class="mt-4 card glass-card p-3 border-0 shadow">
+                                <h6 class="card-title bolder fw-bold">Current Orders</h6>
+                                <div class="">
+                                    <div class="text-decoration-none text-dark">
+                                        <div class="card mb-2 shadow-md glass-card current-order-details-card">
+                                            <div
+                                                class="card-body d-flex justify-content-between align-items-center py-2">
+                                                <div class="d-flex align-items-center">
+                                                    <img src="../../static/images/delivery.gif"
+                                                        class="rounded-circle me-2" width="80" height="50">
+
+                                                    <div class="">
+                                                        <h6 class="mb-0" id="currentOrderId">--</h6>
+
+                                                        <div>
+                                                            <small class="text-muted">
+                                                                Date: <span id="currentOrderDate">--</span>
+                                                            </small>
+                                                        </div>
+                                                        <div>
+                                                            <small class="text-muted">
+                                                                Distance: <span id="currentOrderDistance">--</span>
+                                                            </small>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                                <div class="">
+                                                    <div class="">
+                                                        <a class="badge bg-primary p-2 btn px-3" href=""
+                                                            id="trackBtn">Track</a>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-12 col-lg-6">
+                    <div class="card border-0 shadow position-relative">
+                        <!-- Map container -->
+                        <div id="map" style="height: 480px; width: 100%; border-radius: 10px;"></div>
+
+                        <!-- Loader on top -->
+                        <div id="mapLoader"
+                            class="d-flex justify-content-center align-items-center position-absolute top-0 start-0 w-100 h-100 bg-light">
+                            <div class="spinner-border text-primary" role="status">
+                                <span class="visually-hidden">Loading...</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-md-6 col-12">
+                    <div class="">
+                        <div class="">
+                            <!-- Recent Orders -->
+                            <div class="card glass-card p-3 border-0 shadow">
+                                <h6 class="card-title bolder fw-bold">Recent Orders</h6>
+                                <div class="orders-list">
+                                    {% if delivery_orders %}
+                                    {% for item in delivery_orders %}
+                                    <a href="" class="text-decoration-none text-dark">
+                                        <div class="card mb-2 shadow-md glass-card">
+                                            <div
+                                                class="card-body d-flex justify-content-between align-items-center py-2">
+                                                <div class="d-flex align-items-center">
+                                                    {% if item.status == 'delivered' %}
+                                                    <img src="{{ url_for('static', filename='images/order.gif') }}"
+                                                        class="rounded-circle me-2" width="50" height="50">
+                                                    {% elif item.status == 'in_transit' %}
+                                                    <img src="{{ url_for('static', filename='images/intransit.gif') }}"
+                                                        class="rounded-circle me-2" width="50" height="50">
+                                                    {% else %}
+                                                    <img src="{{ url_for('static', filename='images/waiting.gif') }}"
+                                                        class="rounded-circle me-2" width="50" height="50">
+                                                    {% endif %}
+
+                                                    <div>
+                                                        <h6 class="mb-0">{{ item.receiver_name }}</h6>
+                                                        <small class="text-muted">
+                                                            Date: {{ item.created_at.strftime("%d %b, %Y") }}
+                                                        </small>
+                                                    </div>
+                                                </div>
+                                                <div class="w-40 w-md-auto mt-2 mt-md-0 d-flex justify-content-end">
+                                                    <div>
+                                                        <div class="badge 
+                                            {% if item.status == 'Delivered' %} bg-success 
+                                            {% elif item.status == 'In Transit' %} bg-warning
+                                            {% else %} bg-secondary {% endif %}">
+                                                            {{ item.status }}
+                                                        </div>
+                                                        <div class="fw-bold" style="font-size: 13px;">₹ {{
+                                                            item.amount }} </div>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </a>
+                                    {% endfor %}
+                                    {% else %}
+                                    <div class="d-flex justify-content-center align-items-center"
+                                        style="min-height: 200px;">
+                                        <p class="text-muted mb-0">📦 No recent orders available</p>
+                                    </div>
+                                    {% endif %}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-md-6 col-12">
+                    <div class="card glass-card p-3 border-0 shadow">
+                        <h6 class="fw-bold">Comparing Earnings</h6>
+
+                        <canvas id="earningsChart" height="300"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <script src="{{ url_for('static', filename='js/sidebar.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/check_new_orders.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/agent_current_location.js') }}"></script>
+    <script src="{{ url_for('static', filename='js/delivery_agent_status.js') }}"></script>
+
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <!-- Leaflet Routing Machine for routes -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet-routing-machine@3.2.12/dist/leaflet-routing-machine.css" />
+    <script src="https://unpkg.com/leaflet-routing-machine@3.2.12/dist/leaflet-routing-machine.min.js"></script>
+
+    <script>
+        document.addEventListener("DOMContentLoaded", function () {
+            const mapLoader = document.getElementById('mapLoader');
+            let agentMarker;
+
+            const loaderFailsafe = setTimeout(() => {
+                if (mapLoader) { mapLoader.classList.add('d-none'); }
+            }, 7000);
+
+            function hideLoader() {
+                if (mapLoader) { mapLoader.classList.add('d-none'); }
+                clearTimeout(loaderFailsafe);
+            }
+
+            const activeOrder = JSON.parse('{{ active_order | tojson | safe }}');
+
+            if (activeOrder && activeOrder.pickup_lat && activeOrder.drop_lat) {
+                // ===================================
+                // SCENARIO 1: ACTIVE ORDER EXISTS
+                // ===================================
+
+                navigator.geolocation.getCurrentPosition(function (position) {
+                    // --- GEOLOCATION SUCCESS ---
+                    const agentLat = position.coords.latitude;
+                    const agentLng = position.coords.longitude;
+                    let destLat, destLng, popupText;
+
+                    if (activeOrder.assignment_status === 'accepted') {
+                        destLat = parseFloat(activeOrder.pickup_lat);
+                        destLng = parseFloat(activeOrder.pickup_long);
+                        popupText = "Pickup Location";
+                    } else {
+                        destLat = parseFloat(activeOrder.drop_lat);
+                        destLng = parseFloat(activeOrder.drop_long);
+                        popupText = "Drop-off Location";
+                    }
+
+                    const map = L.map('map').setView([agentLat, agentLng], 13);
+                    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png').addTo(map);
+
+                    agentMarker = L.marker([agentLat, agentLng]).addTo(map).bindPopup("Your Location");
+                    L.marker([destLat, destLng]).addTo(map).bindPopup(popupText);
+
+                    const routingControl = L.Routing.control({
+                        waypoints: [L.latLng(agentLat, agentLng), L.latLng(destLat, destLng)],
+                        routeWhileDragging: false,
+                        createMarker: () => null
+                    }).addTo(map);
+
+                    routingControl.on('routesfound', hideLoader);
+                    routingControl.on('routingerror', hideLoader);
+
+                    navigator.geolocation.watchPosition(function (pos) {
+                        agentMarker.setLatLng([pos.coords.latitude, pos.coords.longitude]);
+                    });
+
+                }, function () {
+                    // --- FIX: THIS IS THE UPDATED ERROR HANDLING ---
+                    console.warn("Geolocation failed. Initializing map with destination only.");
+                    hideLoader(); // Hide the loader immediately
+
+                    let destLat, destLng, popupText;
+
+                    if (activeOrder.assignment_status === 'accepted') {
+                        destLat = parseFloat(activeOrder.pickup_lat);
+                        destLng = parseFloat(activeOrder.pickup_long);
+                        popupText = "Pickup Location";
+                    } else {
+                        destLat = parseFloat(activeOrder.drop_lat);
+                        destLng = parseFloat(activeOrder.drop_long);
+                        popupText = "Drop-off Location";
+                    }
+
+                    // Initialize map centered on the DESTINATION
+                    const map = L.map('map').setView([destLat, destLng], 13);
+                    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png').addTo(map);
+
+                    // Add ONLY the destination marker
+                    L.marker([destLat, destLng]).addTo(map).bindPopup(popupText).openPopup();
+                });
+
+            } else {
+                // ===================================
+                // SCENARIO 2: NO ACTIVE ORDER
+                // ===================================
+
+                const map = L.map('map').setView([12.9716, 77.5946], 12);
+                L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png').addTo(map);
+
+                navigator.geolocation.getCurrentPosition(function (position) {
+                    const agentLat = position.coords.latitude;
+                    const agentLng = position.coords.longitude;
+                    L.marker([agentLat, agentLng]).addTo(map).bindPopup("Your Location").openPopup();
+                    map.setView([agentLat, agentLng], 13);
+                    hideLoader();
+                }, function () {
+                    hideLoader();
+                });
+            }
+        });
+    </script>
+    <script>
+        document.addEventListener("DOMContentLoaded", function () {
+            const ctx = document.getElementById("earningsChart").getContext("2d");
+
+            // --- THE FIX IS HERE ---
+            // 1. Pass the data as a string by wrapping the Jinja tag in quotes.
+            // 2. Use JSON.parse() to convert the string back into a real JavaScript array.
+            // 3. The '| safe' filter prevents Jinja from escaping characters, ensuring valid JSON.
+            const monthlyData = JSON.parse('{{ chart_data | tojson | safe }}');
+
+            // --- DYNAMIC COLORS ---
+            const currentMonth = new Date().getMonth(); // September is 8
+            const backgroundColors = [];
+            const borderColors = [];
+
+            const defaultBgColor = "rgba(54, 162, 235, 0.7)"; // Blue
+            const highlightBgColor = "rgba(255, 159, 64, 0.8)"; // Orange
+            const defaultBorderColor = "rgba(54, 162, 235, 1)";
+            const highlightBorderColor = "rgba(255, 159, 64, 1)";
+
+            for (let i = 0; i < 12; i++) {
+                if (i === currentMonth) {
+                    backgroundColors.push(highlightBgColor);
+                    borderColors.push(highlightBorderColor);
+                } else {
+                    backgroundColors.push(defaultBgColor);
+                    borderColors.push(defaultBorderColor);
+                }
+            }
+
+            const earningsChart = new Chart(ctx, {
+                type: "bar",
+                data: {
+                    labels: [
+                        "Jan", "Feb", "Mar", "Apr", "May", "Jun",
+                        "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"
+                    ],
+                    datasets: [{
+                        label: "Monthly Earnings (₹)",
+                        data: monthlyData,
+                        backgroundColor: backgroundColors,
+                        borderColor: borderColors,
+                        borderWidth: 1,
+                        borderRadius: 6
+                    }]
+                },
+                options: {
+                    // (Your existing options are fine)
+                    responsive: true,
+                    animation: {
+                        duration: 1000,
+                        easing: "easeOutBounce"
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            ticks: {
+                                callback: function (value) {
+                                    return "₹" + value.toLocaleString("en-IN");
+                                }
+                            }
+                        },
+                        x: {
+                            grid: {
+                                display: false
+                            }
+                        }
+                    },
+                    plugins: {
+                        legend: {
+                            display: false
+                        },
+                        tooltip: {
+                            callbacks: {
+                                label: function (context) {
+                                    let label = context.dataset.label || '';
+                                    if (label) {
+                                        label += ': ';
+                                    }
+                                    if (context.parsed.y !== null) {
+                                        label += '₹' + context.parsed.y.toLocaleString("en-IN");
+                                    }
+                                    return label;
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        });
+    </script>
+
+    <script>
+        // function to load current order informations 
+
+        function loadCurrentOrder() {
+            $.ajax({
+                url: "/delivery_agent/current_order",
+                method: "GET",
+                success: function (res) {
+                    console.log(res)
+                    if (res.success && res.order) {
+                        let order = res.order;
+
+                        // Backend already gives formatted date, so use directly
+                        $("#currentOrderId").text("#" + order.tracking_id);
+                        $("#currentOrderDistance").text(order.distance_km + " KM");
+                        $("#currentOrderDate").text(order.created_at);
+
+                        // update Track button
+                        $("#trackBtn").attr("href", "/delivery_agent/courier/" + order.order_id);
+                    } else {
+                        // no active order
+                        $("#current-order-details-card").html(`
+                    <p class="text-muted mb-0">No active order</p>
+                `);
+                    }
+                },
+                error: function (err) {
+                    console.error("Error loading current order:", err);
+                }
+            });
+        }
+
+        // Load on page ready
+        $(document).ready(function () {
+            loadCurrentOrder();
+        });
+    </script>
+
+</body>
+
+</html>

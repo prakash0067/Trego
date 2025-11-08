@@ -1,0 +1,18 @@
+<div class="col-6">
+    <div class="card text-center shadow-sm h-100 border-0">
+        <div class="card-body">
+            <i class="fas fa-route fa-2x text-primary mb-2"></i>
+            <h6 class="text-muted">Total Trips</h6>
+            <h4 class="fw-bold">{{ stats.total_trips }}</h4>
+        </div>
+    </div>
+</div>
+<div class="col-6">
+    <div class="card text-center shadow-sm h-100 border-0">
+        <div class="card-body">
+            <i class="fas fa-wallet fa-2x text-success mb-2"></i>
+            <h6 class="text-muted">Total Earnings</h6>
+            <h4 class="fw-bold">₹{{ "%.2f"|format(stats.total_earnings) }}</h4>
+        </div>
+    </div>
+</div>

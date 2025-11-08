@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Order Tracking History</title>
+
+    <!-- Bootstrap & Icons -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.6.0/css/all.min.css" rel="stylesheet">
+
+    <!-- Leaflet JS & CSS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/styles.css') }}">
+    <style>
+        .timeline {
+            position: relative;
+            margin: 2rem 0;
+            padding-left: 40px;
+        }
+
+        .timeline::before {
+            content: '';
+            position: absolute;
+            left: 20px;
+            top: 0;
+            bottom: 0;
+            width: 4px;
+            background: #0d6efd;
+            border-radius: 2px;
+        }
+
+        .timeline-item {
+            position: relative;
+            margin-bottom: 1rem;
+            padding: 1rem;
+            background: #ffffff;
+            border-left: 2px solid #0d6efd;
+            border-radius: 0.5rem;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+            transition: transform 0.2s;
+        }
+
+        .timeline-item:hover {
+            transform: scale(1.02);
+        }
+
+        .status-badge {
+            font-size: 0.85rem;
+            padding: 0.35rem 0.7rem;
+            border-radius: 0.5rem;
+        }
+
+
+        .timeline-item::before {
+            content: '';
+            position: absolute;
+            left: -28px;
+            top: 0;
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            background-size: cover;
+            background-position: center;
+        }
+
+        .timeline-item .status-badge {
+            font-size: 0.9rem;
+            padding: 0.3rem 0.6rem;
+            border-radius: 0.5rem;
+        }
+
+        .order-header {
+            background-color: #f8f9fa;
+            border-radius: 0.5rem;
+            padding: 1rem;
+            margin-bottom: 2rem;
+        }
+    </style>
+</head>
+
+<body>
+    {% include 'admin/sidebar.html' %}
+    <div class="content">
+        {% include 'admin/navbar.html' %}
+
+        <div class="container p-4">
+            <!-- Overlay -->
+            <div id="sidebarOverlay" class="overlay"></div>
+            <div class="row">
+                <!-- Left: Timeline -->
+                <div class="col-12">
+                    <!-- Order Summary -->
+                    <div class="order-header shadow-sm mb-4">
+                        <h4 class="fw-bold">Order: {{ order.tracking_id }}</h4>
+                        <p class="mb-1"><strong>Customer:</strong> {{ order.customer_name }} | {{ order.phone_number }}
+                        </p>
+                        <p class="mb-1"><strong>Email:</strong> {{ order.email }}</p>
+                        <p class="mb-1"><strong>Total Amount:</strong> ₹{{ order.total_price or 'N/A' }}</p>
+                        <p class="mb-0"><strong>Current Status:</strong>
+                            <span class="badge bg-primary">{{ history[-1].status if history else 'Pending' }}</span>
+                        </p>
+                    </div>
+                </div>
+                <div class="col-lg-6">
+                    <!-- Timeline -->
+                    <div class="timeline">
+                        {% for event in history %}
+                        {% set img = status_images.get(event.status, 'default.gif') %}
+                        <div class="timeline-item d-flex align-items-center">
+                            <div style="width:60px; height:60px; margin-right:1rem;">
+                                <img src="{{ url_for('static', filename='images/' ~ img) }}" class="rounded-circle"
+                                    width="60" height="60" alt="{{ event.status }}">
+                            </div>
+                            <div>
+                                <h6 class="fw-bold">{{ event.status }}</h6>
+                                <p class="mb-0 text-muted">{{ event.updated_at.strftime('%d %b %Y, %I:%M %p') }}
+                                    {% if event.location %} | {{ event.location }}{% endif %}</p>
+                            </div>
+                        </div>
+                        {% else %}
+                        <p class="text-muted text-center">No tracking history available.</p>
+                        {% endfor %}
+                    </div>
+                </div>
+
+                <!-- Right: Leaflet Map -->
+                <div class="col-lg-6 mt-4">
+                    <div id="map-container" style="position:relative;">
+                        <!-- Loader -->
+                        <div id="map-loader" style="position:absolute;top:0;left:0;width:100%;height:600px;
+            display:flex;align-items:center;justify-content:center;background:#f8f9fa;z-index:1000;">
+                            <div class="spinner-border text-primary" role="status">
+                                <span class="visually-hidden">Loading Map...</span>
+                            </div>
+                        </div>
+                        <div id="map" style="width:100%; height:600px; border-radius:8px;"></div>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+
+        <!-- JS -->
+        <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+        <!-- Leaflet Routing Machine for routes -->
+        <link rel="stylesheet"
+            href="https://unpkg.com/leaflet-routing-machine@3.2.12/dist/leaflet-routing-machine.css" />
+        <script src="https://unpkg.com/leaflet-routing-machine@3.2.12/dist/leaflet-routing-machine.min.js"></script>
+        <script src="{{ url_for('static', filename='js/sidebar.js') }}"></script>
+        <script>
+            document.addEventListener('DOMContentLoaded', function () {
+                setTimeout(initMap, 100);
+
+                function initMap() {
+                    // Center closer to Bangalore-Surat route
+                    const map = L.map('map').setView([17.5, 76.5], 6);
+
+                    // OpenStreetMap tiles
+                    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                        maxZoom: 19,
+                        attribution: '&copy; OpenStreetMap contributors'
+                    }).addTo(map);
+
+                    // Static waypoints
+                    const waypoints = [
+                        L.latLng(12.9716, 77.5946),  // Bangalore (Pickup)
+                        L.latLng(14.4673, 78.8242),  // Hub1
+                        L.latLng(16.5062, 80.6480),  // Hub2
+                        L.latLng(21.1702, 72.8311)   // Surat (Delivery)
+                    ];
+
+                    // Draw routing path
+                    const routingControl = L.Routing.control({
+                        waypoints: waypoints,
+                        routeWhileDragging: false,
+                        showAlternatives: false,
+                        draggableWaypoints: false,
+                        addWaypoints: false,
+                        createMarker: function (i, wp) {
+                            let label = '';
+                            if (i === 0) label = 'Pickup: Bangalore';
+                            else if (i === waypoints.length - 1) label = 'Delivery: Surat';
+                            else label = `Hub ${i}`;
+                            return L.marker(wp.latLng).bindPopup(label);
+                        },
+                        // Disable the instructions panel
+                        collapsible: true,
+                        lineOptions: { styles: [{ color: '#0d6efd', opacity: 0.7, weight: 5 }] },
+                        show: false
+                    }).addTo(map);
+
+                    // Hide loader once map & routing is ready
+                    routingControl.on('routesfound', function () {
+                        document.getElementById('map-loader').style.display = 'none';
+                    });
+                }
+            });
+        </script>
+
+</body>
+
+</html>

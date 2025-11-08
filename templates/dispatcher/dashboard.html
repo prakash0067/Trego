@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dispatcher Dashboard</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css" rel="stylesheet">
+
+    <!-- Font Awesome 6 Free CDN -->
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.6.0/css/all.min.css" rel="stylesheet">
+
+    <link rel="stylesheet" href="../../static/css/styles.css">
+    <style>
+        .glass-card {
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 15px;
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            box-shadow: 0 4px 30px rgba(0, 0, 0, 0.1);
+            font-weight: bolder;
+        }
+
+        /* For phones only */
+        @media (max-width: 576px) {
+            .glass-card h6 {
+                font-size: 0.9rem;
+            }
+
+            .glass-card p {
+                font-size: 0.70rem;
+            }
+
+            .glass-card i {
+                font-size: 1.2rem;
+            }
+
+            .glass-card {
+                min-height: 9.5rem;
+            }
+
+            .glass-card {
+                display: flex;
+                flex-direction: column;
+                justify-content: center;
+                align-items: center;
+                text-align: center;
+                padding: 1rem;
+            }
+
+        }
+
+        /* Default (desktop) – keep as it is */
+        .glass-card img {
+            width: 50px;
+            height: 50px;
+        }
+
+        .glass-card h6 {
+            font-size: 1rem;
+            font-weight: 600;
+        }
+
+        .glass-card small {
+            font-size: 0.85rem;
+        }
+
+        /* 📱 Mobile optimization */
+        @media (max-width: 576px) {
+            .glass-card .card-body {
+                flex-direction: column;
+                /* stack content vertically */
+                align-items: flex-start;
+                /* align left */
+                text-align: left;
+            }
+
+            .glass-card img {
+                width: 35px;
+                /* smaller gif */
+                height: 35px;
+                margin-bottom: 0.5rem;
+            }
+
+            .glass-card h6 {
+                font-size: 0.9rem;
+                /* smaller name */
+            }
+
+            .glass-card small {
+                font-size: 0.75rem;
+                /* smaller date */
+                display: block;
+                margin-top: 4px;
+                /* push date to bottom */
+            }
+
+            .glass-card .badge,
+            .glass-card span.fw-bold {
+                font-size: 0.75rem;
+                /* shrink amount + status */
+            }
+        }
+
+        .email-text-details {
+            font-size: 12px !important;
+        }
+    </style>
+</head>
+
+<body>
+
+    <!-- Sidebar -->
+    {% include 'dispatcher/sidebar.html' %}
+
+    <!-- Main Content -->
+    <div class="content">
+
+        <!-- navbar  -->
+        {% include 'dispatcher/navbar.html' %}
+
+        <div id="sidebarOverlay" class="overlay"></div>
+        <div class="container p-4">
+            <div class="row g-4">
+                <!-- Left: Stats Cards -->
+                <div class="col-lg-8 col-12">
+                    <div class="row g-4">
+                        <!-- Total Customers -->
+                        <div class="col-6 col-md-6">
+                            <div class="card glass-card text-center p-3 with-strip">
+                                <i class="fas fa-users fa-2x mb-2 text-primary"></i>
+                                <h6 class="fw-bold">Total Customers</h6>
+                                <h3>{{ stats.customers }}</h3>
+                            </div>
+                        </div>
+
+                        <!-- Total Orders -->
+                        <div class="col-6 col-md-6">
+                            <div class="card glass-card text-center p-3 with-strip">
+                                <i class="fas fa-shopping-cart fa-2x mb-2 text-success"></i>
+                                <h6 class="fw-bold">Total Orders</h6>
+                                <h3>{{ stats.orders }}</h3>
+                            </div>
+                        </div>
+
+                        <!-- Current Month Orders -->
+                        <div class="col-6 col-md-6">
+                            <div class="card glass-card text-center p-3 with-strip">
+                                <i class="fas fa-calendar-alt fa-2x mb-2 text-warning"></i>
+                                <h6 class="fw-bold">Current Month Orders</h6>
+                                <h3>{{ stats.in_transit }}</h3>
+                            </div>
+                        </div>
+
+                        <!-- Total Dispatchers -->
+                        <div class="col-6 col-md-6">
+                            <div class="card glass-card text-center p-3 with-strip">
+                                <i class="fas fa-user-tie fa-2x mb-2 text-info"></i>
+                                <h6 class="fw-bold">Total Dispatchers</h6>
+                                <h3>{{ stats.delivered }}</h3>
+                            </div>
+                        </div>
+                    </div>
+
+                </div>
+
+                <div class="col-lg-4 d-flex">
+                    <!-- Right: Online Agents -->
+                    <div class="card glass-card p-3 flex-fill d-flex flex-column with-strip" style="height: 100%;">
+                        <div class="d-flex justify-content-between align-items-center mb-3">
+                            <h6 class="fw-bold mb-0">Online Agents</h6>
+                            <span class="badge bg-primary mx-2"><span id="online-agent-count">0</span></span>
+                        </div>
+
+                        <!-- List container with scroll -->
+                        <ul class="list-group list-group-flush flex-grow-1 overflow-auto"
+                            style="height: 200px !important;" id="online-agent-list">
+                        </ul>
+                    </div>
+                </div>
+
+            </div>
+
+            <div class="row">
+                <div class="col-lg-8">
+                    <!-- Recent Orders -->
+                    <div class="mt-4 card glass-card p-3">
+                        <h6 class="card-title bolder fw-bold">Recent Orders</h6>
+                        <div class="orders-list">
+                            {% for order in orders %}
+                            <a href=""
+                                class="text-decoration-none text-dark">
+                                <div class="card mb-2 shadow-md glass-card">
+                                    <div class="card-body d-flex justify-content-between align-items-center py-2">
+                                        <div class="d-flex align-items-center w-100">
+                                            <img src="{{ url_for('static', filename='images/' ~ (
+                    'delivered.gif' if order.status == 'Delivered' 
+                    else 'pickup.gif' if order.status == 'Pending' 
+                    else 'delivery.gif' if order.status == 'In Transit' 
+                    else 'cancelled.gif' if order.status == 'Cancelled' 
+                    else 'delivered.gif'
+                    )) }}" class="rounded-circle me-2" width="50" height="50">
+
+                                            <div>
+                                                <h6 class="mb-0">{{ order.customer_name }}</h6>
+                                                <small class="text-muted" style="font-weight: initial !important;">
+                                                    Created: {{ order.created_at.strftime('%A - %d %B, %Y') }}
+                                                    <br>Due: {{ order.due_date.strftime('%A - %d %B, %Y') if
+                                                    order.due_date else
+                                                    'N/A' }}
+                                                </small>
+                                            </div>
+                                        </div>
+                                        <div
+                                            class="d-flex justify-content-between align-items-center w-100 w-md-auto mt-2 mt-md-0">
+                                            <div class="me-3 fw-bold">₹ {{ order.amount | default('--') }}</div>
+
+                                            {% if order.status == "Delivered" %}
+                                            <div class="badge bg-success">Delivered</div>
+                                            {% elif order.status == "pending" %}
+                                            <div class="badge bg-warning text-dark">Pending</div>
+                                            {% elif order.status == "In Transit" %}
+                                            <div class="badge bg-info text-dark">In Transit</div>
+                                            {% else %}
+                                            <div class="badge bg-secondary">{{ order.status }}</div>
+                                            {% endif %}
+                                        </div>
+                                    </div>
+                                </div>
+                            </a>
+                            {% endfor %}
+                        </div>
+                    </div>
+                </div>
+
+                <div class="col-lg-4">
+                    <!-- Graph -->
+                    <div class="mt-4 card glass-card p-3">
+                        <h6 class="fw-bold mb-3">Order History</h6>
+                        <canvas id="orderHistoryChart" height="200"></canvas>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <script src="{{ url_for('static', filename='js/sidebar.js') }}"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script>
+        document.addEventListener("DOMContentLoaded", function () {
+            fetch("/dispatcher/order_stats")
+                .then(response => response.json())
+                .then(result => {
+                    const ctx = document.getElementById('orderHistoryChart').getContext('2d');
+                    new Chart(ctx, {
+                        type: 'line',
+                        data: {
+                            labels: result.labels,
+                            datasets: [{
+                                label: "Orders (Last 5 Days)",
+                                data: result.data,
+                                fill: true,
+                                borderColor: "#4bc0c0",
+                                backgroundColor: "rgba(75,192,192,0.2)",
+                                tension: 0.4,  /* smooth curve */
+                                pointBackgroundColor: "#007bff",
+                                pointRadius: 5
+                            }]
+                        },
+                        options: {
+                            responsive: true,
+                            plugins: {
+                                legend: { display: false }
+                            },
+                            scales: {
+                                x: {
+                                    title: { display: true, text: "Date" }
+                                },
+                                y: {
+                                    title: { display: true, text: "Orders" },
+                                    beginAtZero: true,
+                                    ticks: {
+                                        stepSize: 1,
+                                        callback: function (value) {
+                                            return Number.isInteger(value) ? value : null;
+                                        }
+                                    }
+                                }
+                            }
+                        }
+
+                    });
+                });
+        });
+    </script>
+
+    <script>
+        const staticBase = "{{ url_for('static', filename='profile_pics/') }}";
+
+        function fetchOnlineAgents() {
+            fetch("/dispatcher/online_agents")
+                .then(res => res.json())
+                .then(data => {
+                    let list = document.getElementById("online-agent-list");
+                    let countElem = document.getElementById("online-agent-count");
+
+                    // reset list
+                    list.innerHTML = "";
+
+                    // update count
+                    countElem.textContent = data.count || 0;
+
+                    if (data.agents.length === 0) {
+                        const li = document.createElement("li");
+                        li.className = "list-group-item text-center text-muted";
+                        li.innerHTML = `
+        <p class="mb-0">No delivery agents online</p>
+    `;
+                        list.appendChild(li);
+                    } else {
+                        data.agents.forEach(agent => {
+                            const li = document.createElement("li");
+                            li.className = "list-group-item d-flex justify-content-between align-items-center";
+                            li.innerHTML = `
+                            <div class="d-flex align-items-center">
+                                <div class="me-2">
+                                    <img src="${staticBase}${agent.profile_pic || 'default-pic.png'}" 
+                                         class="rounded-circle" 
+                                         style="width:40px;height:40px;">
+                                </div>
+                                <div>
+                                    <p class="mb-0">${agent.name}</p>
+                                    <div><small class="text-muted email-text-details">${agent.email}</small></div>
+                                </div>
+                            </div>
+                            <span class="badge bg-success mx-4">Online</span>
+                        `;
+                            list.appendChild(li);
+                        });
+                    }
+                })
+                .catch(err => console.error("Error fetching online agents:", err));
+        }
+
+        setInterval(fetchOnlineAgents, 30000);
+        fetchOnlineAgents();
+    </script>
+
+</body>
+
+</html>
